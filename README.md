@@ -1,7 +1,7 @@
 # jhmod-ranking
 
 Auf welchem Platz deine Seite und ihre Mitbewerber bei Google für deine Keywords stehen. Ein Modul auf dem
-[JHMOD-SDK](https://github.com/Netdoc64/jhmod-sdk). Plan und Entscheidungen: ADR-068 im Jihad-Repo.
+[JHMOD-SDK](https://github.com/Netdoc64/jhmod-sdk). Plan und Entscheidungen: ADR-069 im Jihad-Repo.
 
 **Stand 0.1.0 (Phase P1):** Projekte, Keyword-Listen und Mitbewerber anlegen und pflegen. Positionen gibt es noch
 nicht; der Scan im Browser kommt mit P2.
