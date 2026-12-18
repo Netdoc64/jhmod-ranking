@@ -354,9 +354,10 @@
               "zustimmung",
               "anmelden",
               "unbekannt",
-              "freigabe"
+              "freigabe",
+              "mensch"
             ],
-            "description": "Warum der Scan wartet. captcha, zustimmung und angehalten löst nur der Mensch."
+            "description": "Warum der Scan wartet. captcha, zustimmung und angehalten löst nur der Mensch; mensch: er hält das Profil gerade (Übernahme im Launcher)."
           },
           "grund": {
             "type": [

@@ -346,6 +346,11 @@ struct Host {
     adressen: Vec<String>,
     nach_vorn: u32,
     offen: u32,
+    /// Das Profil läuft ohne Fenster: `profil_nach_vorn` weist ab.
+    ohne_fenster: bool,
+    /// Ein Mensch hat das Profil übernommen: `profile_open` weist ab.
+    beim_menschen: bool,
+    nachrichten: Vec<String>,
 }
 
 /// Ein Host mit freigegebenem Profil; `cdp_senden` liefert der Reihe nach, was in `antworten` steht.
@@ -356,14 +361,25 @@ fn host() -> Rc<RefCell<Host>> {
         let mut h = k.borrow_mut();
         match name {
             "profile_list" => json!({ "ok": true, "ergebnis": { "profile": [{ "profil": "rp" }] } }),
+            "profile_open" if h.beim_menschen => json!({ "ok": false, "code": "profil_beim_menschen",
+                "message": "A person controls this profile.", "next": "Wait." }),
             "profile_open" => {
                 h.offen += 1;
                 json!({ "ok": true, "ergebnis": { "runId": "lauf1", "startPath": "/" } })
+            }
+            "profil_nach_vorn" if h.ohne_fenster => json!({ "ok": false, "code": "kein_fenster",
+                "message": "This profile runs without a window.", "next": "Show it in the launcher." }),
+            "nachricht_anzeigen" => {
+                h.nachrichten.push(args["text"].as_str().unwrap_or_default().to_string());
+                json!({ "ok": true, "ergebnis": {} })
             }
             "profil_nach_vorn" => {
                 h.nach_vorn += 1;
                 json!({ "ok": true, "ergebnis": {} })
             }
+            // Eine Übernahme im Launcher beendet die Sitzung des Moduls.
+            "cdp_senden" if h.beim_menschen => json!({ "ok": false, "code": "sitzung_unbekannt",
+                "message": "You have no session with this runId.", "next": "Open the profile again." }),
             "cdp_senden" => {
                 h.adressen.push(args["schritte"][0]["params"]["url"].as_str().unwrap_or_default().to_string());
                 assert!(args["schritte"][2]["params"]["expression"].as_str().unwrap().len() < 20_000);
@@ -565,4 +581,39 @@ fn beispiele_ausgeben() {
 
 fn serde_json_text(v: &Value) -> String {
     format!("{v:#}")
+}
+
+#[test]
+fn captcha_ohne_fenster_zeigt_den_weg_ueber_den_launcher() {
+    let mut m = beispiel();
+    let h = host();
+    h.borrow_mut().ohne_fenster = true;
+    h.borrow_mut().antworten.push(json!({ "art": "captcha" }));
+    zeitplan(&mut m, JETZT);
+    // Nichts sprang nach vorn, und das behauptet die Kachel auch nicht.
+    assert_eq!(h.borrow().nach_vorn, 0);
+    let j = ansicht(&m);
+    assert!(j.contains("ohne sichtbares Fenster") && j.contains("Übernehmen") && j.contains("Gelöst, weiter"), "{j}");
+    assert!(!j.contains("Fenster des Ranking-Profils ist vorn"), "{j}");
+    // Weil nichts aufspringt, kommt eine Nachricht im Launcher.
+    assert_eq!(h.borrow().nachrichten.len(), 1);
+    assert!(h.borrow().nachrichten[0].contains("CAPTCHA"));
+    // Der Knopf „Profil zeigen“ erklärt den Weg statt still zu scheitern.
+    let v = knopf_um(&mut m, "vorn", JETZT + 60_000);
+    assert!(v.contains("ohne sichtbares Fenster") && v.contains("kein_fenster"), "{v}");
+    // Der Mensch übernimmt im Launcher; „Gelöst, weiter“, solange er das Profil noch hält: der Scan wartet mit Satz.
+    h.borrow_mut().beim_menschen = true;
+    knopf_um(&mut m, "weiter", JETZT + 5 * 60_000);
+    zeitplan(&mut m, JETZT + 6 * 60_000);
+    let s = ruf(&mut m, "ranking_stand", json!({}));
+    assert_eq!(s["halt"], "mensch", "{s}");
+    assert!(ansicht(&m).contains("beende es im Launcher"));
+    // Er beendet das Profil: nach der Wartezeit scannt das Modul von selbst weiter.
+    h.borrow_mut().beim_menschen = false;
+    h.borrow_mut().antworten.push(seite(&SEITE1, true));
+    let vorher = h.borrow().adressen.len();
+    zeitplan(&mut m, JETZT + 12 * 60_000);
+    assert_eq!(h.borrow().adressen.len(), vorher + 1);
+    let s = ruf(&mut m, "ranking_stand", json!({}));
+    assert_eq!(s["halt"], Value::Null, "{s}");
 }

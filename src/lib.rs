@@ -197,7 +197,8 @@ impl Rankings {
             "vorn" => {
                 self.meldung = Some(match scan::nach_vorn(&self.sitzung) {
                     Ok(()) => (Ton::Ok, "Das Fenster des Ranking-Profils ist vorn.".into()),
-                    Err(m) => (Ton::Warnung, m),
+                    // Ohne Fenster gibt es nichts nach vorn zu holen: dann der Weg über die Kachel im Launcher.
+                    Err(m) => (Ton::Info, format!("{} (Der Host sagt: {m})", scan::OHNE_FENSTER)),
                 });
             }
             "gsc" => self.gsc_lesen(rest),
@@ -482,12 +483,16 @@ impl Rankings {
                 knoepfe.push(knopf("weiter", "Gelöst, weiter").haupt().hilfe(
                     "Klick, wenn du das CAPTCHA im Fenster des Ranking-Profils gelöst hast. Der Scan wird heute langsamer.",
                 ));
-                knoepfe.push(knopf("vorn", "Fenster zeigen").hilfe("Holt das Fenster des Ranking-Profils nach vorn."));
+                knoepfe.push(knopf("vorn", "Profil zeigen").hilfe(
+                    "Holt das Fenster des Ranking-Profils nach vorn. Läuft es ohne Fenster, steht hier der Weg über den Launcher.",
+                ));
             }
             Some(Halt::Angehalten | Halt::Unbekannt) => knoepfe.push(knopf("weiter", "Weiter").haupt()),
-            Some(Halt::Zustimmung | Halt::Anmelden | Halt::Freigabe) => {
+            Some(Halt::Zustimmung | Halt::Anmelden | Halt::Freigabe | Halt::Mensch) => {
                 knoepfe.push(knopf("weiter", "Weiter").haupt().hilfe("Klick, wenn du es im Fenster erledigt hast."));
-                knoepfe.push(knopf("vorn", "Fenster zeigen").hilfe("Holt das Fenster des Ranking-Profils nach vorn."));
+                knoepfe.push(knopf("vorn", "Profil zeigen").hilfe(
+                    "Holt das Fenster des Ranking-Profils nach vorn. Läuft es ohne Fenster, steht hier der Weg über den Launcher.",
+                ));
             }
         }
         let mut fakten = vec![

@@ -19,6 +19,7 @@
     "hinweis": "Nach so vielen Minuten versucht der Scan es von selbst noch einmal. CAPTCHA, Cookie-Frage und Anhalten warten immer auf den Menschen.",
     "freigabe": 10,
     "anmelden": 60,
-    "unbekannt": 360
+    "unbekannt": 360,
+    "mensch": 5
   }
 }

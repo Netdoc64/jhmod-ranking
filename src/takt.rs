@@ -37,6 +37,8 @@ pub enum Halt {
     Unbekannt,
     /// Der Host gibt das Profil oder die Befehle noch nicht frei.
     Freigabe,
+    /// Ein Mensch hält das Profil (Übernahme im Launcher, etwa um ein CAPTCHA ohne Fenster zu lösen).
+    Mensch,
 }
 
 impl Halt {
@@ -48,13 +50,22 @@ impl Halt {
             Halt::Anmelden => "anmelden",
             Halt::Unbekannt => "unbekannt",
             Halt::Freigabe => "freigabe",
+            Halt::Mensch => "mensch",
         }
     }
 
     fn aus(t: &str) -> Option<Halt> {
-        [Halt::Angehalten, Halt::Captcha, Halt::Zustimmung, Halt::Anmelden, Halt::Unbekannt, Halt::Freigabe]
-            .into_iter()
-            .find(|h| h.name() == t)
+        [
+            Halt::Angehalten,
+            Halt::Captcha,
+            Halt::Zustimmung,
+            Halt::Anmelden,
+            Halt::Unbekannt,
+            Halt::Freigabe,
+            Halt::Mensch,
+        ]
+        .into_iter()
+        .find(|h| h.name() == t)
     }
 }
 
@@ -183,6 +194,7 @@ fn wieder_anlauf(h: Halt) -> Option<i64> {
         Halt::Freigabe => "freigabe",
         Halt::Anmelden => "anmelden",
         Halt::Unbekannt => "unbekannt",
+        Halt::Mensch => "mensch",
         _ => return None,
     };
     TAKT.parse::<Value>().ok().and_then(|v| v["wiederAnlaufMinuten"][name].as_i64()).filter(|m| *m > 0)
