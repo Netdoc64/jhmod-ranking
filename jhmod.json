@@ -2,7 +2,7 @@
   "format": "jhmod-paket",
   "version": 1,
   "id": "ranking",
-  "fassung": "0.3.0",
+  "fassung": "0.4.0",
   "abi": 5,
   "titel": "Rankings",
   "beschreibung": "Verfolgt, auf welchem Platz deine Seite und ihre Mitbewerber bei Google für deine Keywords stehen, und wer dort Anzeigen schaltet. Scannt die Seiten 1 bis 10 im eigenen, bei Google angemeldeten Profil, langsam über den Tag verteilt; ein CAPTCHA löst du selbst. Keine fremden Dienste.",
@@ -17,7 +17,9 @@
     "profil_mensch_fertig",
     "cdp_senden"
   ],
-  "origins": [],
+  "origins": [
+    "https://fp-dienst.spring-morning-7205.workers.dev"
+  ],
   "stufe": "sandbox",
   "faehigkeiten": [
     "cdp"

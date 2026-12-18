@@ -1,6 +1,6 @@
 [package]
 name = "ranking"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 publish = false
 license = "MIT OR Apache-2.0"
@@ -11,7 +11,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 # Hauptversion = Modul-ABI des SDK. Cargo.lock haelt den Stand fest (einchecken).
-jhmod-modul = { git = "https://github.com/Netdoc64/jhmod-sdk", version = "5" }
+jhmod-modul = { git = "https://github.com/Netdoc64/jhmod-sdk", version = "5", features = ["moduldaten"] }
 
 [workspace]
 

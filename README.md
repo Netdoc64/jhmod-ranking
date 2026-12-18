@@ -4,7 +4,7 @@ Auf welchem Platz deine Seite und ihre Mitbewerber bei Google für deine Keyword
 schaltet. Ein Modul auf dem [JHMOD-SDK](https://github.com/Netdoc64/jhmod-sdk). Plan und Entscheidungen: ADR-069 im
 Jihad-Repo.
 
-**Stand 0.3.0 (Phasen P1 bis P4, P5 als Schnittstelle):** Das Modul scannt die Google-Ergebnisseiten 1 bis 10 im
+**Stand 0.4.0 (Phasen P1 bis P4, P5 als Schnittstelle):** Das Modul scannt die Google-Ergebnisseiten 1 bis 10 im
 eigenen, bei Google angemeldeten Browserprofil, langsam und über den Tag verteilt. Keine fremden Dienste, keine
 SERP-API.
 
@@ -38,7 +38,11 @@ Die Schnittstelle für andere Module steht in [`schnittstellen/ranking-1.json`](
   kommt eine Nachricht im Launcher. Solange der Mensch das Profil hält, wartet der Scan und versucht
   es alle 5 Minuten selbst. Danach läuft der Rest des Tages halb so schnell. Ein CAPTCHA löst immer der Mensch.
 - **Auslesen:** Woran der Leser Treffer, Anzeigen, CAPTCHA und Anmeldung erkennt, steht in
-  [`daten/serp-regeln.json`](daten/serp-regeln.json). Erkennt er den Aufbau dreimal hintereinander nicht, hält der
+  [`daten/serp-regeln.json`](daten/serp-regeln.json). Ändert Google den Aufbau, kann der Herausgeber eine neuere
+  Fassung signiert über den Jihad-Dienst verteilen (`/v1/moduldaten/ranking/serp-regeln`, SDK `moduldaten`); das
+  Modul sieht alle 6 Stunden nach, nimmt nur richtig Signiertes mit bekannten Schlüsseln und Selektoren als Text an
+  und behält sonst die bisherige Fassung. Die Kachel zeigt, welche gilt. Dafür muss ein Mensch die Origin des Dienstes
+  freigeben; ohne sie gilt die eingebaute Datei. Erkennt der Leser den Aufbau dreimal hintereinander nicht, hält der
   Scan an, statt falsche Plätze zu speichern.
 - **Anzeigen:** Auf Seite 1 werden Text- und Produktanzeigen mitgelesen (Domain, oben/unten, Platz). Nie angeklickt,
   keine Zielseite geladen.
