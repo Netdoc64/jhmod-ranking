@@ -130,7 +130,14 @@ mod tests {
     }
 
     #[test]
-    fn ohne_schluessel_gilt_die_eingebaute_fassung() {
+    fn eingetragen_ist_nur_der_schluessel_des_inhabers() {
+        let ids: Vec<String> =
+            jhmod_modul::moduldaten::schluessel_laden(SCHLUESSEL).unwrap().into_iter().map(|k| k.id).collect();
+        assert_eq!(ids, ["ad24655232b79974"]);
+    }
+
+    #[test]
+    fn ohne_angenommene_fassung_gilt_die_eingebaute() {
         speicher::ersatz_leeren();
         zuruecksetzen();
         assert_eq!(stand(), (0, None));
