@@ -2,9 +2,9 @@
   "format": "jhmod-schnittstelle",
   "version": 1,
   "name": "ranking/1",
-  "stand": "1.0",
+  "stand": "1.1",
   "titel": "Rankings",
-  "zweck": "Ranking-Projekte und ihre Keyword-Listen lesen und Keywords aufnehmen, deren Google-Positionen verfolgt werden sollen.",
+  "zweck": "Ranking-Projekte und Keyword-Listen pflegen und lesen, was der Scan bei Google gefunden hat: Positionen, Gewinner und Verlierer, Werbetreibende, Vorschläge aus der Search Console und den Verlauf zur Ausfuhr.",
   "fehler": {
     "ablage": "Die Ablage des Moduls lässt sich nicht lesen oder sichern. Der Satz sagt, was der Mensch tun kann.",
     "projekt_unbekannt": "Dieses Projekt gibt es nicht. Die Kennung aus ranking_projekte nehmen."
@@ -14,26 +14,76 @@
       "titel": "Projekte ansehen",
       "wirkung": "liest",
       "folge": "Nennt alle Ranking-Projekte mit Domain, Land, Sprache, Ort, Gerät, Mitbewerbern und Zahl der Keywords. Ändert nichts.",
-      "eingabe": { "type": "object", "properties": {} },
+      "eingabe": {
+        "type": "object",
+        "properties": {}
+      },
       "ausgabe": {
         "type": "object",
-        "required": ["ok", "projekte"],
+        "required": [
+          "ok",
+          "projekte"
+        ],
         "properties": {
-          "ok": { "type": "boolean" },
+          "ok": {
+            "type": "boolean"
+          },
           "projekte": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["id", "domain", "land", "sprache", "ort", "geraet", "mitbewerber", "keywords"],
+              "required": [
+                "id",
+                "domain",
+                "land",
+                "sprache",
+                "ort",
+                "geraet",
+                "mitbewerber",
+                "keywords",
+                "search_console",
+                "search_console"
+              ],
               "properties": {
-                "id": { "type": "string", "description": "Kennung des Projekts, bleibt immer gleich." },
-                "domain": { "type": "string", "description": "Domain ohne https:// und www." },
-                "land": { "type": "string", "description": "Ländercode, zum Beispiel de." },
-                "sprache": { "type": "string", "description": "Sprachcode, zum Beispiel de." },
-                "ort": { "type": "string", "description": "Ort für lokale Suchen; leer heißt das ganze Land." },
-                "geraet": { "type": "string", "description": "desktop oder handy." },
-                "mitbewerber": { "type": "array", "items": { "type": "string" }, "description": "Hervorgehobene Mitbewerber. Gesammelt werden immer alle Domains der Treffer." },
-                "keywords": { "type": "integer", "description": "Zahl der Keywords." }
+                "id": {
+                  "type": "string",
+                  "description": "Kennung des Projekts, bleibt immer gleich."
+                },
+                "domain": {
+                  "type": "string",
+                  "description": "Domain ohne https:// und www."
+                },
+                "land": {
+                  "type": "string",
+                  "description": "Ländercode, zum Beispiel de."
+                },
+                "sprache": {
+                  "type": "string",
+                  "description": "Sprachcode, zum Beispiel de."
+                },
+                "ort": {
+                  "type": "string",
+                  "description": "Ort für lokale Suchen; leer heißt das ganze Land."
+                },
+                "geraet": {
+                  "type": "string",
+                  "description": "desktop oder handy."
+                },
+                "mitbewerber": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Hervorgehobene Mitbewerber. Gesammelt werden immer alle Domains der Treffer."
+                },
+                "keywords": {
+                  "type": "integer",
+                  "description": "Zahl der Keywords."
+                },
+                "search_console": {
+                  "type": "string",
+                  "description": "Property der Search Console, aus der Vorschläge kommen."
+                }
               }
             }
           }
@@ -46,14 +96,17 @@
           "ok": true,
           "projekte": [
             {
-              "id": "p1",
               "domain": "beispiel.de",
-              "land": "de",
-              "sprache": "de",
-              "ort": "Frankfurt am Main",
               "geraet": "desktop",
-              "mitbewerber": ["blumen-mitbewerber.de"],
-              "keywords": 2
+              "id": "p1",
+              "keywords": 2,
+              "land": "de",
+              "mitbewerber": [
+                "blumen-mitbewerber.de"
+              ],
+              "ort": "Frankfurt am Main",
+              "search_console": "sc-domain:beispiel.de",
+              "sprache": "de"
             }
           ]
         }
@@ -66,46 +119,97 @@
       "folge": "Liest die Keywords eines Projekts in Teilen. Ändert nichts.",
       "eingabe": {
         "type": "object",
-        "required": ["projekt"],
+        "required": [
+          "projekt"
+        ],
         "properties": {
-          "projekt": { "type": "string", "description": "Kennung aus ranking_projekte." },
-          "nach": { "type": "string", "description": "Kennung des letzten Keywords der vorigen Antwort; leer heißt von vorn." },
-          "anzahl": { "type": "integer", "description": "Höchstens so viele Keywords, 1 bis 200." }
+          "projekt": {
+            "type": "string",
+            "description": "Kennung aus ranking_projekte."
+          },
+          "nach": {
+            "type": "string",
+            "description": "Kennung des letzten Keywords der vorigen Antwort; leer heißt von vorn."
+          },
+          "anzahl": {
+            "type": "integer",
+            "description": "Höchstens so viele Keywords, 1 bis 200."
+          }
         }
       },
       "ausgabe": {
         "type": "object",
-        "required": ["ok", "projekt", "gesamt", "keywords", "nach"],
+        "required": [
+          "ok",
+          "projekt",
+          "gesamt",
+          "keywords",
+          "nach"
+        ],
         "properties": {
-          "ok": { "type": "boolean" },
-          "projekt": { "type": "string" },
-          "gesamt": { "type": "integer", "description": "Zahl aller Keywords des Projekts." },
+          "ok": {
+            "type": "boolean"
+          },
+          "projekt": {
+            "type": "string"
+          },
+          "gesamt": {
+            "type": "integer",
+            "description": "Zahl aller Keywords des Projekts."
+          },
           "keywords": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["id", "wort", "gruppe"],
+              "required": [
+                "id",
+                "wort",
+                "gruppe"
+              ],
               "properties": {
-                "id": { "type": "string", "description": "Kennung des Keywords, bleibt immer gleich." },
-                "wort": { "type": "string" },
-                "gruppe": { "type": "string", "description": "Leer, wenn keine Gruppe gesetzt ist." }
+                "id": {
+                  "type": "string",
+                  "description": "Kennung des Keywords, bleibt immer gleich."
+                },
+                "wort": {
+                  "type": "string"
+                },
+                "gruppe": {
+                  "type": "string",
+                  "description": "Leer, wenn keine Gruppe gesetzt ist."
+                }
               }
             }
           },
-          "nach": { "type": ["string", "null"], "description": "Beim nächsten Ruf als nach mitgeben; null heißt: alles gelesen." }
+          "nach": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Beim nächsten Ruf als nach mitgeben; null heißt: alles gelesen."
+          }
         }
       },
       "fehler": {
         "nach_unbekannt": "Das Keyword aus nach gibt es nicht mehr. Ohne nach von vorn lesen."
       },
       "beispiel": {
-        "eingabe": { "projekt": "p1", "anzahl": 1 },
+        "eingabe": {
+          "anzahl": 1,
+          "projekt": "p1"
+        },
         "ausgabe": {
-          "ok": true,
-          "projekt": "p1",
           "gesamt": 2,
-          "keywords": [{ "id": "k2", "wort": "blumen bestellen", "gruppe": "Shop" }],
-          "nach": "k2"
+          "keywords": [
+            {
+              "gruppe": "Shop",
+              "id": "k2",
+              "wort": "blumen bestellen"
+            }
+          ],
+          "nach": "k2",
+          "ok": true,
+          "projekt": "p1"
         }
       },
       "seit": "1.0"
@@ -116,33 +220,73 @@
       "folge": "Nimmt neue Keywords in ein Projekt auf. Schon vorhandene werden nicht doppelt angelegt. Herausnehmen kann sie nur der Mensch in der Kachel.",
       "eingabe": {
         "type": "object",
-        "required": ["projekt", "keywords"],
+        "required": [
+          "projekt",
+          "keywords"
+        ],
         "properties": {
-          "projekt": { "type": "string", "description": "Kennung aus ranking_projekte." },
+          "projekt": {
+            "type": "string",
+            "description": "Kennung aus ranking_projekte."
+          },
           "keywords": {
             "type": "array",
             "description": "Höchstens 200 je Ruf: Texte oder Objekte mit wort und gruppe.",
             "items": {
-              "type": ["string", "object"],
-              "properties": { "wort": { "type": "string" }, "gruppe": { "type": "string" } }
+              "type": [
+                "string",
+                "object"
+              ],
+              "properties": {
+                "wort": {
+                  "type": "string"
+                },
+                "gruppe": {
+                  "type": "string"
+                }
+              }
             }
           },
-          "gruppe": { "type": "string", "description": "Gruppe für alle Keywords ohne eigene." }
+          "gruppe": {
+            "type": "string",
+            "description": "Gruppe für alle Keywords ohne eigene."
+          }
         }
       },
       "ausgabe": {
         "type": "object",
-        "required": ["ok", "neu", "schon_da", "abgewiesen"],
+        "required": [
+          "ok",
+          "neu",
+          "schon_da",
+          "abgewiesen"
+        ],
         "properties": {
-          "ok": { "type": "boolean" },
-          "neu": { "type": "integer" },
-          "schon_da": { "type": "integer" },
+          "ok": {
+            "type": "boolean"
+          },
+          "neu": {
+            "type": "integer"
+          },
+          "schon_da": {
+            "type": "integer"
+          },
           "abgewiesen": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["wort", "grund"],
-              "properties": { "wort": { "type": "string" }, "grund": { "type": "string" } }
+              "required": [
+                "wort",
+                "grund"
+              ],
+              "properties": {
+                "wort": {
+                  "type": "string"
+                },
+                "grund": {
+                  "type": "string"
+                }
+              }
             }
           }
         }
@@ -152,10 +296,840 @@
         "zu_viele": "Mehr als 200 Keywords je Ruf. Die Liste aufteilen."
       },
       "beispiel": {
-        "eingabe": { "projekt": "p1", "keywords": ["Blumen Bestellen", "trauerkranz online"], "gruppe": "Trauer" },
-        "ausgabe": { "ok": true, "neu": 1, "schon_da": 1, "abgewiesen": [] }
+        "eingabe": {
+          "gruppe": "Shop",
+          "keywords": [
+            "blumen bestellen",
+            "rosen online",
+            {
+              "gruppe": "Trauer",
+              "wort": "trauerkranz"
+            },
+            ""
+          ],
+          "projekt": "p1"
+        },
+        "ausgabe": {
+          "abgewiesen": [],
+          "neu": 2,
+          "ok": true,
+          "schon_da": 1
+        }
       },
       "seit": "1.0"
+    },
+    "ranking_stand": {
+      "titel": "Stand des Scans",
+      "wirkung": "liest",
+      "folge": "Sagt, ob der Scan läuft, warum nicht, wie viele Seiten heute gescannt sind und wie viele fällig. Ändert nichts; den Scan beschleunigen oder anstoßen kann nur der Mensch.",
+      "eingabe": {
+        "type": "object",
+        "properties": {}
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "laeuft",
+          "halt",
+          "heute",
+          "seiten_faellig"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "laeuft": {
+            "type": "boolean"
+          },
+          "halt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              null,
+              "angehalten",
+              "captcha",
+              "zustimmung",
+              "anmelden",
+              "unbekannt",
+              "freigabe"
+            ],
+            "description": "Warum der Scan wartet. captcha, zustimmung und angehalten löst nur der Mensch."
+          },
+          "grund": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Satz zum Halt für den Menschen."
+          },
+          "jetzt_bereit": {
+            "type": "boolean"
+          },
+          "warum_nicht": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "heute": {
+            "type": "object",
+            "required": [
+              "seiten",
+              "budget"
+            ],
+            "properties": {
+              "seiten": {
+                "type": "integer"
+              },
+              "budget": {
+                "type": "integer",
+                "description": "Seiten je Tag; nach einem CAPTCHA weniger."
+              }
+            }
+          },
+          "seiten_faellig": {
+            "type": "integer"
+          },
+          "keywords_taeglich_moeglich": {
+            "type": "integer",
+            "description": "So viele Keywords schafft das Budget täglich auf Seite 1–3."
+          },
+          "zuletzt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "zuletzt_ms": {
+            "type": "integer"
+          },
+          "naechste_ms": {
+            "type": "integer"
+          }
+        }
+      },
+      "fehler": {},
+      "seit": "1.1",
+      "beispiel": {
+        "eingabe": {},
+        "ausgabe": {
+          "grund": null,
+          "halt": null,
+          "heute": {
+            "budget": 150,
+            "seiten": 0
+          },
+          "jetzt_bereit": true,
+          "keywords_taeglich_moeglich": 37,
+          "laeuft": true,
+          "naechste_ms": 0,
+          "ok": true,
+          "seiten_faellig": 1,
+          "warum_nicht": null,
+          "zuletzt": null,
+          "zuletzt_ms": 0
+        }
+      }
+    },
+    "ranking_ergebnisse": {
+      "titel": "Positionen lesen",
+      "wirkung": "liest",
+      "folge": "Liefert je Keyword die eigene Position, die vor sieben Tagen, die gefundene Seite und die Plätze der hervorgehobenen Mitbewerber. Ändert nichts.",
+      "eingabe": {
+        "type": "object",
+        "required": [
+          "projekt"
+        ],
+        "properties": {
+          "projekt": {
+            "type": "string",
+            "description": "Kennung aus ranking_projekte."
+          },
+          "nach": {
+            "type": "string",
+            "description": "Kennung des letzten Keywords der vorigen Antwort."
+          },
+          "anzahl": {
+            "type": "integer",
+            "description": "1 bis 200."
+          }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "projekt",
+          "gesamt",
+          "gescannt",
+          "keywords",
+          "nach"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "projekt": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "gesamt": {
+            "type": "integer"
+          },
+          "gescannt": {
+            "type": "integer",
+            "description": "Keywords, die schon gescannt sind."
+          },
+          "top3": {
+            "type": "integer"
+          },
+          "top10": {
+            "type": "integer"
+          },
+          "top100": {
+            "type": "integer"
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "wort",
+                "position",
+                "gescannt_bis_platz"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "wort": {
+                  "type": "string"
+                },
+                "gruppe": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Eigene Position; null heißt nicht unter den ersten gescannt_bis_platz oder noch nie gescannt."
+                },
+                "position_vor_7_tagen": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "null: vor sieben Tagen nicht gefunden oder nicht gescannt."
+                },
+                "gescannt_bis_platz": {
+                  "type": "integer"
+                },
+                "zuletzt_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Zeit des letzten Scans von Seite 1."
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "hervorgehoben": {
+                  "type": "object",
+                  "description": "Domain → Position oder null."
+                },
+                "anzeigen_oben_und_unten": {
+                  "type": "integer",
+                  "description": "Anzeigen beim letzten Scan von Seite 1."
+                }
+              }
+            }
+          },
+          "nach": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "fehler": {
+        "nach_unbekannt": "Das Keyword aus nach gibt es nicht mehr. Ohne nach von vorn lesen."
+      },
+      "seit": "1.1",
+      "beispiel": {
+        "eingabe": {
+          "projekt": "p1"
+        },
+        "ausgabe": {
+          "domain": "beispiel.de",
+          "gesamt": 2,
+          "gescannt": 2,
+          "keywords": [
+            {
+              "anzeigen_oben_und_unten": 2,
+              "gescannt_bis_platz": 10,
+              "gruppe": "Shop",
+              "hervorgehoben": {
+                "blumen-mitbewerber.de": 1
+              },
+              "id": "k2",
+              "position": 3,
+              "position_vor_7_tagen": 5,
+              "url": "https://www.beispiel.de/seite-2",
+              "wort": "blumen bestellen",
+              "zuletzt_ms": 1797588000000
+            },
+            {
+              "anzeigen_oben_und_unten": 2,
+              "gescannt_bis_platz": 2,
+              "gruppe": "",
+              "hervorgehoben": {
+                "blumen-mitbewerber.de": null
+              },
+              "id": "k3",
+              "position": null,
+              "position_vor_7_tagen": null,
+              "url": null,
+              "wort": "blumen frankfurt",
+              "zuletzt_ms": 1797584400000
+            }
+          ],
+          "nach": null,
+          "ok": true,
+          "projekt": "p1",
+          "top10": 1,
+          "top100": 1,
+          "top3": 1
+        }
+      }
+    },
+    "ranking_veraenderungen": {
+      "titel": "Gewinner und Verlierer",
+      "wirkung": "liest",
+      "folge": "Nennt die Keywords, die seit tage Tagen am stärksten gestiegen oder gefallen sind. Nicht gefunden zählt wie Platz 101. Ändert nichts.",
+      "eingabe": {
+        "type": "object",
+        "required": [
+          "projekt"
+        ],
+        "properties": {
+          "projekt": {
+            "type": "string"
+          },
+          "tage": {
+            "type": "integer",
+            "description": "1 bis 120, Vorgabe 7."
+          },
+          "anzahl": {
+            "type": "integer",
+            "description": "Je Liste, 1 bis 50, Vorgabe 10."
+          }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "projekt",
+          "tage",
+          "gewinner",
+          "verlierer"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "projekt": {
+            "type": "string"
+          },
+          "tage": {
+            "type": "integer"
+          },
+          "gewinner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "wort",
+                "position",
+                "vorher",
+                "veraenderung",
+                "seit"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "wort": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Heute; null: nicht gefunden."
+                },
+                "vorher": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Am Vergleichstag; null: nicht gefunden."
+                },
+                "veraenderung": {
+                  "type": "integer",
+                  "description": "Plätze nach oben (positiv) oder unten (negativ)."
+                },
+                "seit": {
+                  "type": "string",
+                  "description": "Vergleichstag JJJJ-MM-TT."
+                }
+              }
+            }
+          },
+          "verlierer": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "wort",
+                "position",
+                "vorher",
+                "veraenderung",
+                "seit"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "wort": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Heute; null: nicht gefunden."
+                },
+                "vorher": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Am Vergleichstag; null: nicht gefunden."
+                },
+                "veraenderung": {
+                  "type": "integer",
+                  "description": "Plätze nach oben (positiv) oder unten (negativ)."
+                },
+                "seit": {
+                  "type": "string",
+                  "description": "Vergleichstag JJJJ-MM-TT."
+                }
+              }
+            }
+          }
+        }
+      },
+      "fehler": {},
+      "seit": "1.1",
+      "beispiel": {
+        "eingabe": {
+          "projekt": "p1",
+          "tage": 7
+        },
+        "ausgabe": {
+          "gewinner": [
+            {
+              "id": "k2",
+              "position": 3,
+              "seit": "2026-12-11",
+              "veraenderung": 2,
+              "vorher": 5,
+              "wort": "blumen bestellen"
+            }
+          ],
+          "ok": true,
+          "projekt": "p1",
+          "tage": 7,
+          "verlierer": []
+        }
+      }
+    },
+    "ranking_anzeigen": {
+      "titel": "Wer Anzeigen schaltet",
+      "wirkung": "liest",
+      "folge": "Nennt die Werbetreibenden auf Seite 1 bei den Keywords des Projekts mit Anteil, mittlerem Platz und Zeitraum. Anzeigen werden nur gelesen, nie angeklickt. Ändert nichts.",
+      "eingabe": {
+        "type": "object",
+        "required": [
+          "projekt"
+        ],
+        "properties": {
+          "projekt": {
+            "type": "string"
+          },
+          "anzahl": {
+            "type": "integer",
+            "description": "1 bis 100, Vorgabe 20."
+          }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "projekt",
+          "werbetreibende"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "projekt": {
+            "type": "string"
+          },
+          "werbetreibende": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "werbetreibender",
+                "keywords",
+                "gesehen",
+                "anteil",
+                "platz"
+              ],
+              "properties": {
+                "werbetreibender": {
+                  "type": "string",
+                  "description": "Domain der Anzeige; bei Produktanzeigen der Händler mit (Produkte)."
+                },
+                "keywords": {
+                  "type": "integer"
+                },
+                "gesehen": {
+                  "type": "integer"
+                },
+                "anteil": {
+                  "type": "number",
+                  "description": "Anteil der Scans von Seite 1, in denen er dabei war (0 bis 1)."
+                },
+                "platz": {
+                  "type": "string",
+                  "description": "oben n, unten n oder Produkte."
+                },
+                "erstes_mal_ms": {
+                  "type": "integer"
+                },
+                "letztes_mal_ms": {
+                  "type": "integer"
+                },
+                "beispiele": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "fehler": {},
+      "seit": "1.1",
+      "beispiel": {
+        "eingabe": {
+          "projekt": "p1"
+        },
+        "ausgabe": {
+          "ok": true,
+          "projekt": "p1",
+          "werbetreibende": [
+            {
+              "anteil": 1.0,
+              "beispiele": [
+                "blumen bestellen",
+                "blumen frankfurt"
+              ],
+              "erstes_mal_ms": 1796986800000,
+              "gesehen": 3,
+              "keywords": 2,
+              "letztes_mal_ms": 1797588000000,
+              "platz": "oben 1.0",
+              "werbetreibender": "fleurop.de"
+            },
+            {
+              "anteil": 1.0,
+              "beispiele": [
+                "blumen bestellen",
+                "blumen frankfurt"
+              ],
+              "erstes_mal_ms": 1796986800000,
+              "gesehen": 3,
+              "keywords": 2,
+              "letztes_mal_ms": 1797588000000,
+              "platz": "unten 1.0",
+              "werbetreibender": "rosen.de"
+            }
+          ]
+        }
+      }
+    },
+    "ranking_vorschlaege": {
+      "titel": "Vorschläge aus der Search Console",
+      "wirkung": "liest",
+      "folge": "Nennt Suchanfragen aus der Search Console, die noch nicht verfolgt werden, mit Klicks und Impressionen. Gelesen wird die Search Console nur, wenn der Mensch im Projekt klickt. Ändert nichts.",
+      "eingabe": {
+        "type": "object",
+        "required": [
+          "projekt"
+        ],
+        "properties": {
+          "projekt": {
+            "type": "string",
+            "description": "Kennung aus ranking_projekte."
+          }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "projekt",
+          "property",
+          "gelesen_ms",
+          "vorschlaege"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "projekt": {
+            "type": "string"
+          },
+          "property": {
+            "type": "string"
+          },
+          "gelesen_ms": {
+            "type": "integer"
+          },
+          "vorschlaege": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "wort",
+                "klicks",
+                "impressionen"
+              ],
+              "properties": {
+                "wort": {
+                  "type": "string"
+                },
+                "klicks": {
+                  "type": "integer",
+                  "description": "Klicks der letzten 28 Tage."
+                },
+                "impressionen": {
+                  "type": "integer",
+                  "description": "Impressionen der letzten 28 Tage."
+                }
+              }
+            }
+          }
+        }
+      },
+      "fehler": {
+        "search_console_ungelesen": "Die Search Console wurde noch nicht gelesen. Der Mensch klickt im Projekt auf „Search Console lesen“."
+      },
+      "seit": "1.1",
+      "beispiel": {
+        "eingabe": {
+          "projekt": "p1"
+        },
+        "ausgabe": {
+          "gelesen_ms": 1797580800000,
+          "ok": true,
+          "projekt": "p1",
+          "property": "sc-domain:beispiel.de",
+          "vorschlaege": [
+            {
+              "impressionen": 300,
+              "klicks": 12,
+              "wort": "rosen online"
+            }
+          ]
+        }
+      }
+    },
+    "ranking_ausfuhr": {
+      "titel": "Verlauf ausführen",
+      "wirkung": "liest",
+      "folge": "Gibt je Keyword und Tag die eigene Position aus (Format ranking-ausfuhr/1); die letzte Zeile je Keyword trägt URL und hervorgehobene Mitbewerber. Blättert nach Keywords. Ändert nichts.",
+      "eingabe": {
+        "type": "object",
+        "required": [
+          "projekt"
+        ],
+        "properties": {
+          "projekt": {
+            "type": "string"
+          },
+          "nach": {
+            "type": "string",
+            "description": "Kennung des letzten Keywords der vorigen Antwort."
+          }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "format",
+          "zeilen",
+          "nach"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "format": {
+            "const": "ranking-ausfuhr/1"
+          },
+          "zeilen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "tag",
+                "projekt",
+                "domain",
+                "land",
+                "sprache",
+                "keyword",
+                "gruppe",
+                "position"
+              ],
+              "properties": {
+                "tag": {
+                  "type": "string",
+                  "description": "Lokaler Tag JJJJ-MM-TT."
+                },
+                "projekt": {
+                  "type": "string"
+                },
+                "domain": {
+                  "type": "string"
+                },
+                "land": {
+                  "type": "string"
+                },
+                "sprache": {
+                  "type": "string"
+                },
+                "keyword": {
+                  "type": "string"
+                },
+                "gruppe": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "null: nicht gefunden."
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "hervorgehoben": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "nach": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "fehler": {
+        "nach_unbekannt": "Das Keyword aus nach gibt es nicht mehr. Ohne nach von vorn lesen."
+      },
+      "seit": "1.1",
+      "beispiel": {
+        "eingabe": {
+          "projekt": "p1"
+        },
+        "ausgabe": {
+          "format": "ranking-ausfuhr/1",
+          "nach": null,
+          "ok": true,
+          "zeilen": [
+            {
+              "domain": "beispiel.de",
+              "gruppe": "Shop",
+              "keyword": "blumen bestellen",
+              "land": "de",
+              "position": 5,
+              "projekt": "p1",
+              "sprache": "de",
+              "tag": "2026-12-11"
+            },
+            {
+              "domain": "beispiel.de",
+              "gruppe": "Shop",
+              "hervorgehoben": {
+                "blumen-mitbewerber.de": 1
+              },
+              "keyword": "blumen bestellen",
+              "land": "de",
+              "position": 3,
+              "projekt": "p1",
+              "sprache": "de",
+              "tag": "2026-12-18",
+              "url": "https://www.beispiel.de/seite-2"
+            },
+            {
+              "domain": "beispiel.de",
+              "gruppe": "",
+              "hervorgehoben": {
+                "blumen-mitbewerber.de": null
+              },
+              "keyword": "blumen frankfurt",
+              "land": "de",
+              "position": null,
+              "projekt": "p1",
+              "sprache": "de",
+              "tag": "2026-12-18",
+              "url": null
+            }
+          ]
+        }
+      }
     }
   }
 }

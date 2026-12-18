@@ -67,6 +67,8 @@ pub struct Projekt {
     pub ort: String,
     pub geraet: String,
     pub mitbewerber: Vec<String>,
+    /// Property der Search Console; leer heißt `sc-domain:<domain>`.
+    pub gsc_property: String,
     pub keywords: Vec<Keyword>,
 }
 
@@ -107,7 +109,7 @@ impl Keyword {
 impl Projekt {
     pub fn wert(&self) -> Value {
         json!({ "id": self.id, "domain": self.domain, "land": self.land, "sprache": self.sprache, "ort": self.ort,
-                "geraet": self.geraet, "mitbewerber": self.mitbewerber,
+                "geraet": self.geraet, "mitbewerber": self.mitbewerber, "gsc": self.gsc_property,
                 "keywords": self.keywords.iter().map(Keyword::wert).collect::<Vec<_>>() })
     }
 
@@ -121,11 +123,21 @@ impl Projekt {
             ort: s(v, "ort").into(),
             geraet: s(v, "geraet").into(),
             mitbewerber: liste("mitbewerber").iter().filter_map(Value::as_str).map(String::from).collect(),
+            gsc_property: s(v, "gsc").into(),
             keywords: liste("keywords")
                 .iter()
                 .map(|k| Keyword { id: s(k, "id").into(), wort: s(k, "wort").into(), gruppe: s(k, "gruppe").into() })
                 .filter(|k| !k.id.is_empty() && !k.wort.is_empty())
                 .collect(),
+        }
+    }
+
+    /// Die Property der Search Console, die gelesen wird.
+    pub fn gsc(&self) -> String {
+        if self.gsc_property.is_empty() {
+            format!("sc-domain:{}", self.domain)
+        } else {
+            self.gsc_property.clone()
         }
     }
 

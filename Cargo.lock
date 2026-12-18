@@ -10,8 +10,8 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "jhmod-modul"
-version = "5.3.0"
-source = "git+https://github.com/Netdoc64/jhmod-sdk#76190cc605bead5b997208df20aed31975314615"
+version = "5.4.0"
+source = "git+https://github.com/Netdoc64/jhmod-sdk#0d993466e83413f9b9956d9dcf57391ea2973068"
 dependencies = [
  "serde_json",
 ]
@@ -42,7 +42,7 @@ dependencies = [
 
 [[package]]
 name = "ranking"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jhmod-modul",
 ]

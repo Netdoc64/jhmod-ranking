@@ -4,6 +4,11 @@ use super::*;
 use bestand::domain_bereinigen;
 use jhmod_modul::{ki, speicher};
 
+/// 18.12.2026, 12:00 Uhr in Frankfurt.
+const JETZT: i64 = 1_797_591_600_000;
+const STUNDE: i64 = 3_600_000;
+const TAG: i64 = 24 * STUNDE;
+
 fn neu() -> Rankings {
     speicher::ersatz_leeren();
     let mut m = Rankings::default();
@@ -74,8 +79,42 @@ fn beispiel() -> Rankings {
     m
 }
 
+/// Eine Ergebnisseite, wie der Leser im Browser sie liefert.
+fn seite(domains: &[&str], weiter: bool) -> Value {
+    let treffer: Vec<Value> = domains
+        .iter()
+        .enumerate()
+        .map(|(i, d)| json!({ "url": format!("https://www.{d}/seite-{i}"), "titel": format!("Titel {i}") }))
+        .collect();
+    json!({ "art": "treffer", "angemeldet": true, "treffer": treffer, "weiter": weiter,
+            "anzeigen": [
+                { "platz": "oben", "nr": 1, "art": "text", "domain": "www.fleurop.de", "anzeigeUrl": "", "titel": "Blumen", "preis": "" },
+                { "platz": "unten", "nr": 1, "art": "text", "domain": "", "anzeigeUrl": "https://www.rosen.de › angebote", "titel": "Rosen", "preis": "" }
+            ] })
+}
+
+const SEITE1: [&str; 10] =
+    ["blumen-mitbewerber.de", "fleurop.de", "beispiel.de", "a.de", "b.de", "c.de", "d.de", "e.de", "f.de", "g.de"];
+
+/// Das Beispiel mit Scans: „blumen bestellen“ vor einer Woche auf 5, heute auf 3; „blumen frankfurt“ ohne die Domain.
+fn gescannt() -> Rankings {
+    let m = beispiel();
+    let p = m.bestand.projekt("p1").unwrap().clone();
+    let alt = ["x.de", "y.de", "blumen-mitbewerber.de", "z.de", "beispiel.de", "a.de", "b.de", "c.de", "d.de", "e.de"];
+    scan::ablegen(&p, "k2", 1, &seite(&alt, true), JETZT - 7 * TAG).unwrap();
+    scan::ablegen(&p, "k2", 1, &seite(&SEITE1, true), JETZT - STUNDE).unwrap();
+    scan::ablegen(&p, "k3", 1, &seite(&["a.de", "b.de"], false), JETZT - 2 * STUNDE).unwrap();
+    let gsc = json!({ "t": JETZT - 3 * STUNDE, "property": "sc-domain:beispiel.de",
+                      "zeilen": [["blumen bestellen", 40, 900], ["rosen online", 12, 300]] });
+    speicher::schreiben("g.p1", &gsc.to_string()).unwrap();
+    m
+}
+
 fn ruf(m: &mut Rankings, name: &str, args: Value) -> Value {
-    let v = angebot::ereignis_wie_host(m, json!({ "art": "eingabe", "id": name, "wert": args.to_string() }));
+    let v = angebot::ereignis_wie_host(
+        m,
+        json!({ "art": "eingabe", "id": name, "wert": args.to_string(), "zeitMs": JETZT }),
+    );
     assert_eq!(v["antwort"]["werkzeug"], name, "{v}");
     v["antwort"]["wert"].clone()
 }
@@ -287,11 +326,243 @@ fn die_schnittstelle_beschreibt_die_echten_antworten() {
     assert_eq!(a, b);
     // Das Beispiel ist eine echte Antwort, kein ausgedachter Text.
     for (name, d) in w {
-        let mut m = beispiel();
+        let mut m = gescannt();
         let echt = ruf(&mut m, name, d["beispiel"]["eingabe"].clone());
         assert_eq!(echt, d["beispiel"]["ausgabe"], "{name}: so antwortet es wirklich:\n{echt}");
         for pflicht in d["ausgabe"]["required"].as_array().unwrap() {
             assert!(echt.get(pflicht.as_str().unwrap()).is_some(), "{name}: {pflicht} fehlt");
         }
     }
+}
+
+// ---------------- Scan ----------------
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+#[derive(Default)]
+struct Host {
+    antworten: Vec<Value>,
+    adressen: Vec<String>,
+    nach_vorn: u32,
+    offen: u32,
+}
+
+/// Ein Host mit freigegebenem Profil; `cdp_senden` liefert der Reihe nach, was in `antworten` steht.
+fn host() -> Rc<RefCell<Host>> {
+    let h = Rc::new(RefCell::new(Host::default()));
+    let k = h.clone();
+    jhmod_modul::ersatz::setzen(move |name, args| {
+        let mut h = k.borrow_mut();
+        match name {
+            "profile_list" => json!({ "ok": true, "ergebnis": { "profile": [{ "profil": "rp" }] } }),
+            "profile_open" => {
+                h.offen += 1;
+                json!({ "ok": true, "ergebnis": { "runId": "lauf1", "startPath": "/" } })
+            }
+            "profil_nach_vorn" => {
+                h.nach_vorn += 1;
+                json!({ "ok": true, "ergebnis": {} })
+            }
+            "cdp_senden" => {
+                h.adressen.push(args["schritte"][0]["params"]["url"].as_str().unwrap_or_default().to_string());
+                assert!(args["schritte"][2]["params"]["expression"].as_str().unwrap().len() < 20_000);
+                let wert = if h.antworten.is_empty() { json!({ "art": "unbekannt" }) } else { h.antworten.remove(0) };
+                json!({ "ok": true, "ergebnis": { "ok": true, "ergebnisse": [
+                    { "schritt": 1, "methode": "Page.navigate", "ergebnis": {} },
+                    { "schritt": 2, "warten_bis": true },
+                    { "schritt": 3, "methode": "Runtime.evaluate", "ergebnis": { "result": { "type": "object", "value": wert } } }
+                ] } })
+            }
+            _ => json!({ "ok": false, "code": "werkzeug_nicht_im_modul", "message": "nein", "next": "x" }),
+        }
+    });
+    h
+}
+
+fn zeitplan(m: &mut Rankings, zeit: i64) -> Value {
+    angebot::ereignis_wie_host(m, json!({ "art": "zeitplan", "zeitMs": zeit }))
+}
+
+fn knopf_um(m: &mut Rankings, id: &str, zeit: i64) -> String {
+    let v = angebot::ereignis_wie_host(m, json!({ "art": "knopf", "id": id, "zeitMs": zeit }));
+    v.to_string()
+}
+
+#[test]
+fn der_scan_liest_seite_eins_und_haelt_den_abstand() {
+    let mut m = beispiel();
+    let h = host();
+    h.borrow_mut().antworten.push(seite(&SEITE1, true));
+    zeitplan(&mut m, JETZT);
+    assert_eq!(h.borrow().adressen, ["https://www.google.com/search?q=blumen+bestellen&hl=de&gl=de"]);
+    let e = ruf(&mut m, "ranking_ergebnisse", json!({ "projekt": "p1" }));
+    assert_eq!(e["keywords"][0]["position"], 3, "{e}");
+    assert_eq!(e["keywords"][0]["hervorgehoben"]["blumen-mitbewerber.de"], 1);
+    assert_eq!(e["keywords"][0]["url"], "https://www.beispiel.de/seite-2");
+    // Gleich danach: der Abstand gilt, kein zweiter Ruf.
+    zeitplan(&mut m, JETZT + 60_000);
+    assert_eq!(h.borrow().adressen.len(), 1);
+    // Nach dem Abstand kommt das zweite Keyword dran, dann Seite 2 des ersten.
+    h.borrow_mut().antworten.push(seite(&["a.de"], false));
+    h.borrow_mut().antworten.push(seite(&["q.de"], false));
+    zeitplan(&mut m, JETZT + 20 * 60_000);
+    zeitplan(&mut m, JETZT + 40 * 60_000);
+    let a = h.borrow().adressen.clone();
+    assert!(a[1].contains("q=blumen+frankfurt") && a[2].ends_with("&start=10"), "{a:?}");
+    let w = ruf(&mut m, "ranking_anzeigen", json!({ "projekt": "p1" }));
+    let namen: Vec<&str> =
+        w["werbetreibende"].as_array().unwrap().iter().filter_map(|x| x["werbetreibender"].as_str()).collect();
+    assert_eq!(namen, ["fleurop.de", "rosen.de"], "{w}");
+    // Nachts nicht.
+    zeitplan(&mut m, JETZT + 11 * STUNDE);
+    assert_eq!(h.borrow().adressen.len(), 3);
+}
+
+#[test]
+fn captcha_holt_das_fenster_und_wartet_auf_den_menschen() {
+    let mut m = beispiel();
+    let h = host();
+    h.borrow_mut().antworten.push(json!({ "art": "captcha" }));
+    zeitplan(&mut m, JETZT);
+    assert_eq!(h.borrow().nach_vorn, 1);
+    let j = ansicht(&m);
+    assert!(j.contains("Gelöst, weiter") && j.contains("CAPTCHA"), "{j}");
+    // Kein Scan, auch Stunden später nicht, bis der Mensch weiter sagt.
+    zeitplan(&mut m, JETZT + 3 * STUNDE);
+    assert_eq!(h.borrow().adressen.len(), 1);
+    let s = ruf(&mut m, "ranking_stand", json!({}));
+    assert_eq!(s["halt"], "captcha");
+    let v = knopf_um(&mut m, "weiter", JETZT + 3 * STUNDE);
+    assert!(v.contains("langsamer"), "{v}");
+    let s = ruf(&mut m, "ranking_stand", json!({}));
+    assert_eq!(s["heute"]["budget"], takt::wert("seitenJeTag") / takt::wert("nachCaptchaFaktor"));
+    h.borrow_mut().antworten.push(seite(&SEITE1, true));
+    zeitplan(&mut m, JETZT + 3 * STUNDE + 60_000);
+    assert_eq!(h.borrow().adressen.len(), 2);
+}
+
+#[test]
+fn ohne_anmeldung_und_bei_fremdem_aufbau_haelt_der_scan() {
+    let mut m = beispiel();
+    let h = host();
+    let mut ab = seite(&SEITE1, true);
+    ab["angemeldet"] = json!(false);
+    h.borrow_mut().antworten.push(ab);
+    zeitplan(&mut m, JETZT);
+    let s = ruf(&mut m, "ranking_stand", json!({}));
+    assert_eq!(s["halt"], "anmelden", "{s}");
+    assert!(ansicht(&m).contains("nicht bei Google angemeldet"));
+    // Nichts abgelegt: ohne Anmeldung zählt das Ergebnis nicht.
+    let e = ruf(&mut m, "ranking_ergebnisse", json!({ "projekt": "p1" }));
+    assert_eq!(e["gescannt"], 0);
+    knopf_um(&mut m, "weiter", JETZT + 60_000);
+    // Dreimal unbekannter Aufbau hält an.
+    for i in 1..=3 {
+        zeitplan(&mut m, JETZT + i * STUNDE);
+    }
+    let s = ruf(&mut m, "ranking_stand", json!({}));
+    assert_eq!(s["halt"], "unbekannt", "{s}");
+}
+
+#[test]
+fn fehlende_freigabe_wartet_und_versucht_es_wieder() {
+    let mut m = beispiel();
+    jhmod_modul::ersatz::setzen(
+        |_, _| json!({ "ok": false, "code": "cdp_gesperrt", "message": "Nicht freigegeben.", "next": "Gib frei." }),
+    );
+    zeitplan(&mut m, JETZT);
+    let s = ruf(&mut m, "ranking_stand", json!({}));
+    assert_eq!(s["halt"], "freigabe");
+    assert!(s["grund"].as_str().unwrap().contains("Gib frei."));
+    let h = host();
+    h.borrow_mut().antworten.push(seite(&SEITE1, true));
+    zeitplan(&mut m, JETZT + 5 * 60_000);
+    assert!(h.borrow().adressen.is_empty());
+    zeitplan(&mut m, JETZT + 11 * 60_000);
+    assert_eq!(h.borrow().adressen.len(), 1);
+}
+
+#[test]
+fn ansicht_zeigt_positionen_gewinner_und_werbung() {
+    let mut m = gescannt();
+    knopf_um(&mut m, "oeffnen:p1", JETZT);
+    let j = ansicht(&m);
+    assert!(j.contains("Gewinner seit 7 Tagen: blumen bestellen (▲ 2)"), "{j}");
+    assert!(j.contains("nicht unter 2"), "{j}");
+    knopf_um(&mut m, "werbung:p1", JETZT);
+    let j = ansicht(&m);
+    assert!(j.contains("fleurop.de") && j.contains("rosen.de") && j.contains("100 %"), "{j}");
+    // Hervorgehobene ändern rechnet ohne neuen Scan neu.
+    knopf_um(&mut m, "bearbeiten:p1", JETZT);
+    sende(
+        &mut m,
+        "projekt",
+        "speichern",
+        json!({ "domain": "beispiel.de", "land": "de", "sprache": "de", "ort": "", "geraet": "desktop", "mitbewerber": "a.de", "gsc": "" }),
+    );
+    let e = ruf(&mut m, "ranking_ergebnisse", json!({ "projekt": "p1" }));
+    assert_eq!(e["keywords"][1]["hervorgehoben"]["a.de"], 1, "{e}");
+    // Land geändert: alte Scans gelten nicht mehr.
+    knopf_um(&mut m, "bearbeiten:p1", JETZT);
+    sende(
+        &mut m,
+        "projekt",
+        "speichern",
+        json!({ "domain": "beispiel.de", "land": "at", "sprache": "de", "ort": "", "geraet": "desktop", "mitbewerber": "", "gsc": "" }),
+    );
+    let e = ruf(&mut m, "ranking_ergebnisse", json!({ "projekt": "p1" }));
+    assert_eq!(e["gescannt"], 0, "{e}");
+}
+
+#[test]
+fn search_console_vorschlaege_aufnehmen() {
+    let mut m = beispiel();
+    let h = host();
+    h.borrow_mut().antworten.push(json!({ "art": "zeilen", "zeilen": [
+        ["blumen bestellen", 40, 900], ["rosen online", 12, 300], ["  Tulpen  kaufen ", 3, 80]
+    ] }));
+    knopf_um(&mut m, "gsc:p1", JETZT);
+    assert!(h.borrow().adressen[0].starts_with("https://search.google.com/search-console/performance/"));
+    assert!(h.borrow().adressen[0].contains("resource_id=sc-domain%3Abeispiel.de"));
+    let v = ruf(&mut m, "ranking_vorschlaege", json!({ "projekt": "p1" }));
+    let w: Vec<&str> = v["vorschlaege"].as_array().unwrap().iter().filter_map(|x| x["wort"].as_str()).collect();
+    assert_eq!(w, ["rosen online", "Tulpen kaufen"], "{v}");
+    knopf_um(&mut m, "vor1:p1:1", JETZT);
+    knopf_um(&mut m, "vor_alle:p1", JETZT);
+    let k = ruf(&mut m, "ranking_keywords", json!({ "projekt": "p1" }));
+    assert_eq!(k["gesamt"], 4, "{k}");
+    assert_eq!(k["keywords"][2]["gruppe"], "Search Console");
+}
+
+#[test]
+fn loeschen_raeumt_die_scans_weg() {
+    let mut m = gescannt();
+    assert!(speicher::lesen("k.k2").unwrap().is_some());
+    druck(&mut m, "weg:p1:k2");
+    assert!(speicher::lesen("k.k2").unwrap().is_none());
+    druck(&mut m, "loeschen:p1");
+    assert!(speicher::lesen("k.k3").unwrap().is_none() && speicher::lesen("z.p1").unwrap().is_none());
+}
+
+/// Schreibt die echten Antworten für die Beispiele der Schnittstelle: `cargo test beispiele_ausgeben -- --ignored`.
+#[test]
+#[ignore]
+fn beispiele_ausgeben() {
+    let eingaben = json!({
+        "ranking_projekte": {}, "ranking_keywords": { "projekt": "p1", "anzahl": 1 },
+        "ranking_keywords_hinzufuegen": { "projekt": "p1", "keywords": ["blumen bestellen", "rosen online", { "wort": "trauerkranz", "gruppe": "Trauer" }, ""], "gruppe": "Shop" },
+        "ranking_stand": {}, "ranking_ergebnisse": { "projekt": "p1" }, "ranking_veraenderungen": { "projekt": "p1", "tage": 7 },
+        "ranking_anzeigen": { "projekt": "p1" }, "ranking_vorschlaege": { "projekt": "p1" }, "ranking_ausfuhr": { "projekt": "p1" }
+    });
+    let mut aus = Map::new();
+    for (name, e) in eingaben.as_object().unwrap() {
+        let mut m = gescannt();
+        aus.insert(name.clone(), json!({ "eingabe": e, "ausgabe": ruf(&mut m, name, e.clone()) }));
+    }
+    std::fs::write("target/beispiele.json", serde_json_text(&Value::Object(aus))).unwrap();
+}
+
+fn serde_json_text(v: &Value) -> String {
+    format!("{v:#}")
 }
