@@ -4,7 +4,7 @@ Auf welchem Platz deine Seite und ihre Mitbewerber bei Google für deine Keyword
 schaltet. Ein Modul auf dem [JHMOD-SDK](https://github.com/Netdoc64/jhmod-sdk). Plan und Entscheidungen: ADR-069 im
 Jihad-Repo.
 
-**Stand 0.2.1 (Phasen P1 bis P4, P5 als Schnittstelle):** Das Modul scannt die Google-Ergebnisseiten 1 bis 10 im
+**Stand 0.3.0 (Phasen P1 bis P4, P5 als Schnittstelle):** Das Modul scannt die Google-Ergebnisseiten 1 bis 10 im
 eigenen, bei Google angemeldeten Browserprofil, langsam und über den Tag verteilt. Keine fremden Dienste, keine
 SERP-API.
 
@@ -27,12 +27,15 @@ Die Schnittstelle für andere Module steht in [`schnittstellen/ranking-1.json`](
   der Scan an und sagt es.
 - **Takt:** Der Zeitplan des Hosts weckt das Modul jede Minute, auch ohne offenes Fenster. Ob eine Seite dran ist,
   entscheiden Tagesbudget, Abstand mit Zufall, Pausen und Uhrzeit aus [`daten/takt.json`](daten/takt.json)
-  (ab Werk 150 Seiten am Tag, 3–7 Minuten Abstand, 8–22 Uhr). Seite 1–3 täglich, 4–10 wöchentlich; die älteste
+  (ab Werk 150 Seiten am Tag, 3–7 Minuten Abstand, 8–22 Uhr in der Ortszeit des Rechners, die Jihad nennt). Der Takt
+  ist der SDK-Baustein `jhmod_modul::takt`; hier stehen nur die Zahlen in `daten/takt.json`. Seite 1–3 täglich, 4–10 wöchentlich; die älteste
   fällige Seite zuerst.
-- **CAPTCHA:** Der Scan hält sofort an, die Kachel zeigt „Gelöst, weiter“, dazu kommt eine Nachricht im Launcher.
-  Läuft das Profil mit Fenster, springt es nach vorn. Läuft es **ohne Fenster** (spart Ressourcen, empfohlen), gibt
-  es nichts nach vorn zu holen: Die Kachel nennt dann den Weg über den Launcher (Kachel des Profils groß öffnen,
-  „Übernehmen“, „Bedienen …“, lösen, Profil beenden). Solange der Mensch das Profil hält, wartet der Scan und versucht
+- **CAPTCHA:** Der Scan hält sofort an, die Kachel zeigt „Gelöst, weiter“, und das Modul holt dich mit
+  `profil_mensch_holen` ans Profil: mit Fenster springt es nach vorn, **ohne Fenster** (spart Ressourcen, empfohlen)
+  kommt das Hauptfenster nach vorn, und oben im Launcher steht „Wartet auf dich“ mit „Hinsehen“ und „Übernehmen“.
+  „Gelöst, weiter“ nimmt den Eintrag wieder weg (`profil_mensch_fertig`). Auf älterem Jihad ohne dieses Werkzeug nennt
+  die Kachel den Weg selbst (Kachel des Profils groß öffnen, „Übernehmen“, „Bedienen …“, lösen, Profil beenden), dazu
+  kommt eine Nachricht im Launcher. Solange der Mensch das Profil hält, wartet der Scan und versucht
   es alle 5 Minuten selbst. Danach läuft der Rest des Tages halb so schnell. Ein CAPTCHA löst immer der Mensch.
 - **Auslesen:** Woran der Leser Treffer, Anzeigen, CAPTCHA und Anmeldung erkennt, steht in
   [`daten/serp-regeln.json`](daten/serp-regeln.json). Erkennt er den Aufbau dreimal hintereinander nicht, hält der

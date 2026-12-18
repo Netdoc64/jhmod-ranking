@@ -113,7 +113,7 @@ fn gescannt() -> Rankings {
 fn ruf(m: &mut Rankings, name: &str, args: Value) -> Value {
     let v = angebot::ereignis_wie_host(
         m,
-        json!({ "art": "eingabe", "id": name, "wert": args.to_string(), "zeitMs": JETZT }),
+        json!({ "art": "eingabe", "id": name, "wert": args.to_string(), "zeitMs": JETZT, "versatzMin": 60 }),
     );
     assert_eq!(v["antwort"]["werkzeug"], name, "{v}");
     v["antwort"]["wert"].clone()
@@ -351,6 +351,10 @@ struct Host {
     /// Ein Mensch hat das Profil übernommen: `profile_open` weist ab.
     beim_menschen: bool,
     nachrichten: Vec<String>,
+    /// Jihad mit `profil_mensch_holen` (ab Launcher mit „Wartet auf dich“); sonst weist der Host es ab.
+    mensch_tuer: bool,
+    geholt: Vec<String>,
+    fertig: u32,
 }
 
 /// Ein Host mit freigegebenem Profil; `cdp_senden` liefert der Reihe nach, was in `antworten` steht.
@@ -369,6 +373,15 @@ fn host() -> Rc<RefCell<Host>> {
             }
             "profil_nach_vorn" if h.ohne_fenster => json!({ "ok": false, "code": "kein_fenster",
                 "message": "This profile runs without a window.", "next": "Show it in the launcher." }),
+            "profil_mensch_holen" if h.mensch_tuer => {
+                h.geholt.push(args["anlass"].as_str().unwrap_or_default().to_string());
+                json!({ "ok": true, "ergebnis": { "profil": "rp", "erledigt": true, "art": "ansicht",
+                    "satz": "Im Launcher unter „Profile“ bei diesem Profil auf „Groß ansehen“ klicken." } })
+            }
+            "profil_mensch_fertig" if h.mensch_tuer => {
+                h.fertig += 1;
+                json!({ "ok": true, "ergebnis": { "profil": "rp", "erledigt": true } })
+            }
             "nachricht_anzeigen" => {
                 h.nachrichten.push(args["text"].as_str().unwrap_or_default().to_string());
                 json!({ "ok": true, "ergebnis": {} })
@@ -397,11 +410,11 @@ fn host() -> Rc<RefCell<Host>> {
 }
 
 fn zeitplan(m: &mut Rankings, zeit: i64) -> Value {
-    angebot::ereignis_wie_host(m, json!({ "art": "zeitplan", "zeitMs": zeit }))
+    angebot::ereignis_wie_host(m, json!({ "art": "zeitplan", "zeitMs": zeit, "versatzMin": 60 }))
 }
 
 fn knopf_um(m: &mut Rankings, id: &str, zeit: i64) -> String {
-    let v = angebot::ereignis_wie_host(m, json!({ "art": "knopf", "id": id, "zeitMs": zeit }));
+    let v = angebot::ereignis_wie_host(m, json!({ "art": "knopf", "id": id, "zeitMs": zeit, "versatzMin": 60 }));
     v.to_string()
 }
 
@@ -616,4 +629,24 @@ fn captcha_ohne_fenster_zeigt_den_weg_ueber_den_launcher() {
     assert_eq!(h.borrow().adressen.len(), vorher + 1);
     let s = ruf(&mut m, "ranking_stand", json!({}));
     assert_eq!(s["halt"], Value::Null, "{s}");
+}
+
+#[test]
+fn captcha_holt_den_menschen_ueber_jihad_und_meldet_fertig() {
+    let mut m = beispiel();
+    let h = host();
+    h.borrow_mut().mensch_tuer = true;
+    h.borrow_mut().antworten.push(json!({ "art": "captcha" }));
+    zeitplan(&mut m, JETZT);
+    // Jihad holt den Menschen: kein eigenes nach vorn, keine eigene Nachricht, der Satz von Jihad steht in der Kachel.
+    assert_eq!(h.borrow().geholt, vec!["Google zeigt ein CAPTCHA.".to_string()]);
+    assert_eq!((h.borrow().nach_vorn, h.borrow().nachrichten.len()), (0, 0));
+    assert!(ansicht(&m).contains("Groß ansehen"));
+    // „Gelöst, weiter“ nimmt den Eintrag „Wartet auf dich“ weg.
+    knopf_um(&mut m, "weiter", JETZT + 60_000);
+    assert_eq!(h.borrow().fertig, 1);
+    // Anhalten und weiter holt niemanden und meldet nichts.
+    knopf_um(&mut m, "anhalten", JETZT + 120_000);
+    knopf_um(&mut m, "weiter", JETZT + 180_000);
+    assert_eq!(h.borrow().fertig, 1);
 }

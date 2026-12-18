@@ -187,6 +187,9 @@ impl Rankings {
             "weiter" => {
                 self.takt = Takt::laden();
                 let war_captcha = self.takt.halt == Some(Halt::Captcha);
+                if self.takt.halt.is_some_and(Halt::holt_mensch) {
+                    scan::mensch_fertig(&self.sitzung);
+                }
                 self.takt.weiter(jetzt());
                 self.takt_sichern(if war_captcha {
                     "Danke. Der Scan macht weiter, heute langsamer als sonst, damit kein neues CAPTCHA kommt."

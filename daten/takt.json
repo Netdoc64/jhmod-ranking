@@ -14,7 +14,6 @@
   "unbekanntHoechst": 3,
   "gscTage": 7,
   "verlaufTage": 120,
-  "zeitzone": "europa",
   "wiederAnlaufMinuten": {
     "hinweis": "Nach so vielen Minuten versucht der Scan es von selbst noch einmal. CAPTCHA, Cookie-Frage und Anhalten warten immer auf den Menschen.",
     "freigabe": 10,
