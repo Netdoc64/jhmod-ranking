@@ -1,5 +1,5 @@
 {
-  "hinweis": "Woran der Leser die Google-Ergebnisseite erkennt. Ändert Google den Aufbau, wird nur diese Datei gepflegt (ADR-069 §2). Später kommt sie vom Server.",
+  "hinweis": "Woran der Leser die Google-Ergebnisseite erkennt. Ändert Google den Aufbau, wird nur diese Datei gepflegt (ADR-069 §2). Eine neuere, signierte Fassung kann vom Dienst kommen (src/regeln.rs); diese Datei bleibt der Rückfall.",
   "fassung": 1,
   "bereit": "#search, #rso, #botstuff, #captcha-form, form[action*='sorry'], form[action*='consent']",
   "captcha": "#captcha-form, form[action*='sorry'], iframe[src*='recaptcha'], div#recaptcha",

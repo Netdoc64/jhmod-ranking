@@ -1,0 +1,7 @@
+{
+  "hinweis": "Woher neuere Leseregeln kommen (Netdoc64/jihad tools/dienst, /v1/moduldaten/ranking/serp-regeln) und wie oft das Modul nachsieht. Die Origin muss auch unter origins im Manifest stehen und vom Menschen freigegeben sein.",
+  "origin": "https://fp-dienst.spring-morning-7205.workers.dev",
+  "abrufMinuten": 360,
+  "nachFehlschlagMinuten": 60,
+  "selektorZeichenHoechst": 2000
+}

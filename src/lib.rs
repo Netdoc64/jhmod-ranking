@@ -6,6 +6,7 @@
 
 mod auswertung;
 mod bestand;
+mod regeln;
 mod scan;
 mod takt;
 mod werkzeuge;
@@ -520,6 +521,11 @@ impl Rankings {
                 auswertung::keywords_moeglich()
             ),
         ));
+        let (folge, abgewiesen) = regeln::stand();
+        fakten.push((
+            "Leseregeln".into(),
+            if folge == 0 { "eingebaut".into() } else { format!("Fassung {folge} vom Dienst") },
+        ));
         a.inhalt.push(
             Kachel {
                 id: "scanstand".into(),
@@ -534,6 +540,13 @@ impl Rankings {
             }
             .wert(),
         );
+        if let Some(satz) = abgewiesen {
+            a.inhalt.push(hinweis(
+                format!("Neue Leseregeln vom Dienst abgewiesen: {satz}. Es gelten die bisherigen."),
+                Ton::Warnung,
+                None,
+            ));
+        }
         if t.halt.is_some() && !t.grund.is_empty() {
             let ton = if t.halt == Some(Halt::Captcha) { Ton::Fehler } else { Ton::Warnung };
             a.inhalt.push(hinweis(t.grund.clone(), ton, None));
@@ -884,7 +897,10 @@ impl Modul for Rankings {
                 self.laden();
                 self.takt = Takt::laden();
             }
-            Ereignis::Zeitplan => self.scannen(false),
+            Ereignis::Zeitplan => {
+                regeln::abruf_wenn_faellig(jetzt());
+                self.scannen(false);
+            }
             // Nur auffrischen: gescannt wird im Zeitplan, auch ohne offenes Fenster.
             Ereignis::Takt => self.takt = Takt::laden(),
             Ereignis::Eingabe { id, wert } if id.starts_with("ranking_") => {

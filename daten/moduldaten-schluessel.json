@@ -1,0 +1,4 @@
+{
+  "hinweis": "Öffentliche Ed25519-Schlüssel, mit denen das Modul die signierten Leseregeln vom Dienst prüft (SDK moduldaten). Eintrag {id, spki}; trägt der Inhaber ein (node tools/updater/cli.mjs schluessel-eintrag moduldaten in Netdoc64/jihad). Leer: es gilt nur daten/serp-regeln.json. Nie ein privater Schlüssel hier.",
+  "schluessel": []
+}

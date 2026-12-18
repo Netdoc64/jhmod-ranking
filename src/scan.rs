@@ -10,14 +10,13 @@ use jhmod_modul::{json, speicher, werkzeug, Antwort, Map, Value};
 use crate::bestand::{grenze, s, speicher_satz, Projekt};
 use crate::takt::{self, Halt, Takt};
 
-const REGELN: &str = include_str!("../daten/serp-regeln.json");
 const LESER: &str = include_str!("leser.js");
 const GSC_LESER: &str = include_str!("gsc.js");
 pub const ZIEL: &str = "Google-Rankings deiner Keywords prüfen (Modul Rankings)";
 const TAG_MS: i64 = 86_400_000;
 
 fn regeln() -> Value {
-    let mut r: Value = REGELN.parse().unwrap_or_default();
+    let mut r = crate::regeln::aktuell();
     r["trefferHoechst"] = grenze("trefferJeSeiteHoechst").into();
     r["anzeigenHoechst"] = grenze("anzeigenJeSeiteHoechst").into();
     r["vorschlaegeHoechst"] = grenze("vorschlaegeHoechst").into();
