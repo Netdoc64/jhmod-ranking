@@ -6,7 +6,7 @@ Das Modul hält Ranking-Projekte (Domain, Land, Sprache, hervorgehobene Mitbewer
 2. `ranking_ergebnisse` liefert je Keyword die Position, die Position vor sieben Tagen, die gefundene Seite und die Plätze der hervorgehobenen Mitbewerber. position null mit gescannt_bis_platz heißt: nicht unter den ersten so vielen. Blättern wie bei `ranking_keywords` mit nach.
 3. `ranking_veraenderungen` nennt Gewinner und Verlierer über tage Tage; `ranking_anzeigen` die Werbetreibenden mit Anteil und Platz.
 4. `ranking_vorschlaege` nennt Suchanfragen aus der Search Console, die noch nicht verfolgt werden. Schlag sie dem Menschen vor; erst nach seinem Ja nimmst du sie mit `ranking_keywords_hinzufuegen` auf.
-5. `ranking_stand` sagt, ob der Scan läuft, warum nicht, und wie viele Seiten heute gescannt sind. Steht halt auf captcha, sag dem Menschen, dass er es im Fenster des Ranking-Profils lösen und dann in der Kachel auf „Gelöst, weiter“ klicken soll.
+5. `ranking_stand` sagt, ob der Scan läuft, warum nicht, und wie viele Seiten heute gescannt sind. Steht halt auf captcha, sag dem Menschen den Satz aus grund: er nennt das Fenster oder, wenn das Profil ohne Fenster läuft, den Weg über die Kachel im Launcher (Übernehmen, Bedienen). Danach klickt er in der Kachel „Gelöst, weiter“. Steht halt auf mensch, hält er das Profil noch; sag ihm, er soll es im Launcher beenden.
 6. `ranking_ausfuhr` gibt den Verlauf je Keyword und Tag im Format ranking-ausfuhr/1 aus, blätternd mit nach.
 
 ## Grenzen

@@ -303,6 +303,11 @@ fn abweisung(code: &str, message: &str, next: Option<&str>) -> String {
     }
 }
 
+/// Hält gerade ein Mensch das Profil (Übernahme im Launcher)? Dann wartet der Scan, bis er es freigibt.
+fn beim_menschen(code: &str) -> bool {
+    matches!(code, "profil_beim_menschen" | "profil_belegt" | "cdp_mensch_am_zug")
+}
+
 /// Ist eine Abweisung des Hosts eine, die nur ein Mensch löst (Freigabe), oder ein vorübergehender Fehler?
 fn freigabe(code: &str) -> bool {
     code == jhmod_modul::profil::WARTET
@@ -323,17 +328,42 @@ fn freigabe(code: &str) -> bool {
 
 /// Holt das Fenster des eigenen Profils nach vorn. `Err` mit Satz, wenn es kein Profil gibt oder der Host abweist.
 pub fn nach_vorn(sitzung: &Sitzung) -> Result<(), String> {
-    let profil = sitzung
-        .profil()
-        .map(str::to_string)
-        .or_else(|| speicher::lesen(jhmod_modul::profil::ABLAGE).ok().flatten())
-        .filter(|p| !p.is_empty())
-        .ok_or("Das Modul hat noch kein eigenes Profil. Es entsteht beim ersten Scan.")?;
+    let profil =
+        eigenes_profil(sitzung).ok_or("Das Modul hat noch kein eigenes Profil. Es entsteht beim ersten Scan.")?;
     match werkzeug("profil_nach_vorn", &json!({ "profile": profil })) {
         Antwort::Ok(_) => Ok(()),
         Antwort::Abgewiesen { code, message, next } => Err(abweisung(&code, &message, next.as_deref())),
         Antwort::Fehler(f) => Err(f),
     }
+}
+
+fn eigenes_profil(sitzung: &Sitzung) -> Option<String> {
+    sitzung
+        .profil()
+        .map(str::to_string)
+        .or_else(|| speicher::lesen(jhmod_modul::profil::ABLAGE).ok().flatten())
+        .filter(|p| !p.is_empty())
+}
+
+/// Der Weg zum Profil, wenn es kein Fenster gibt, das nach vorn kann (ohne Fenster gestartet, ressourcensparend).
+pub const OHNE_FENSTER: &str =
+    "Das Ranking-Profil läuft ohne sichtbares Fenster. So kommst du dran: im Launcher die Kachel \
+des Profils groß öffnen, „Übernehmen“, dann „Bedienen …“ (Windows fragt einmal). Bist du fertig, beende das Profil im \
+Launcher; der Scan öffnet es danach selbst wieder.";
+
+/// Holt den Menschen an das Profil: Fenster nach vorn, sonst der Weg über die Kachel im Launcher; dazu eine Nachricht im
+/// Launcher (und am Handy), weil bei einem Lauf ohne Fenster nichts von selbst aufspringt. Liefert den Satz, wo er es
+/// findet.
+pub fn mensch_holen(sitzung: &Sitzung, anlass: &str) -> String {
+    let wo = match nach_vorn(sitzung) {
+        Ok(()) => "Das Fenster des Ranking-Profils ist vorn.".to_string(),
+        Err(_) => OHNE_FENSTER.to_string(),
+    };
+    let text =
+        format!("Rankings: {anlass} Der Scan wartet auf dich. Öffne das Modul „Rankings“, dort steht, was zu tun ist.");
+    // Ohne die Fähigkeit „seiten“ weist der Host die Nachricht ab; die Kachel zeigt den Halt trotzdem.
+    let _ = werkzeug("nachricht_anzeigen", &json!({ "text": text, "von": "Rankings" }));
+    wo
 }
 
 fn lesen_in(sitzung: &mut Sitzung, adresse: &str, warten: &str, frist: i64, leser: &str) -> Result<Value, Ausgang> {
@@ -357,6 +387,14 @@ fn lesen_in(sitzung: &mut Sitzung, adresse: &str, warten: &str, frist: i64, lese
         }
         Antwort::Abgewiesen { code, message, next } => {
             let satz = abweisung(&code, &message, next.as_deref());
+            if beim_menschen(&code) {
+                return Err(Ausgang::Halt(
+                    Halt::Mensch,
+                    "Du hältst das Ranking-Profil gerade (im Launcher übernommen oder selbst geöffnet). Bist du \
+                     fertig, beende es im Launcher; der Scan versucht es alle paar Minuten von selbst."
+                        .into(),
+                ));
+            }
             if freigabe(&code) {
                 Err(Ausgang::Halt(Halt::Freigabe, satz))
             } else {
@@ -412,22 +450,26 @@ pub fn schritt(
     takt.zuletzt_ms = jetzt;
     match s(&r, "art") {
         "captcha" => {
-            let _ = nach_vorn(sitzung);
-            let satz = "Google zeigt ein CAPTCHA. Das Fenster des Ranking-Profils ist vorn: Löse es dort und klick dann hier auf „Gelöst, weiter“.";
-            takt.halten(Halt::Captcha, satz, jetzt);
-            Ausgang::Halt(Halt::Captcha, satz.into())
+            let wo = mensch_holen(sitzung, "Google zeigt ein CAPTCHA.");
+            let satz = format!("Google zeigt ein CAPTCHA. {wo} Löse es dort und klick dann hier auf „Gelöst, weiter“.");
+            takt.halten(Halt::Captcha, satz.clone(), jetzt);
+            Ausgang::Halt(Halt::Captcha, satz)
         }
         "zustimmung" => {
-            let _ = nach_vorn(sitzung);
-            let satz = "Google fragt im Ranking-Profil nach der Zustimmung zu Cookies. Entscheide dort selbst und klick dann hier auf „Weiter“.";
-            takt.halten(Halt::Zustimmung, satz, jetzt);
-            Ausgang::Halt(Halt::Zustimmung, satz.into())
+            let wo = mensch_holen(sitzung, "Google fragt nach der Zustimmung zu Cookies.");
+            let satz = format!(
+                "Google fragt im Ranking-Profil nach der Zustimmung zu Cookies. {wo} Entscheide dort selbst und klick dann hier auf „Weiter“."
+            );
+            takt.halten(Halt::Zustimmung, satz.clone(), jetzt);
+            Ausgang::Halt(Halt::Zustimmung, satz)
         }
         "treffer" if r["angemeldet"] != true => {
-            let _ = nach_vorn(sitzung);
-            let satz = "Das Ranking-Profil ist nicht bei Google angemeldet. Melde dich im Fenster des Profils an (am besten mit einem eigenen Konto nur dafür) und klick dann hier auf „Weiter“.";
-            takt.halten(Halt::Anmelden, satz, jetzt);
-            Ausgang::Halt(Halt::Anmelden, satz.into())
+            let wo = mensch_holen(sitzung, "Das Ranking-Profil ist nicht bei Google angemeldet.");
+            let satz = format!(
+                "Das Ranking-Profil ist nicht bei Google angemeldet. {wo} Melde dich dort an (am besten mit einem eigenen Konto nur dafür) und klick dann hier auf „Weiter“."
+            );
+            takt.halten(Halt::Anmelden, satz.clone(), jetzt);
+            Ausgang::Halt(Halt::Anmelden, satz)
         }
         "treffer" => {
             takt.unbekannt_folge = 0;
@@ -597,9 +639,12 @@ pub fn gsc_lesen(sitzung: &mut Sitzung, p: &Projekt, jetzt: i64) -> Result<usize
         }
     };
     if s(&r, "art") != "zeilen" {
-        let _ = nach_vorn(sitzung);
+        let wo = match nach_vorn(sitzung) {
+            Ok(()) => "Das Fenster des Ranking-Profils ist vorn.",
+            Err(_) => OHNE_FENSTER,
+        };
         return Err(format!(
-            "In der Search Console kam keine Tabelle für „{}“. Prüf im Fenster des Profils, ob dieses Konto Zugriff auf die Property hat, und trag sie unter „Bearbeiten“ richtig ein.",
+            "In der Search Console kam keine Tabelle für „{}“. {wo} Prüf dort, ob dieses Konto Zugriff auf die Property hat, und trag sie unter „Bearbeiten“ richtig ein.",
             p.gsc()
         ));
     }
