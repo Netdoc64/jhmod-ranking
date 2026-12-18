@@ -1,0 +1,20 @@
+{
+  "format": "jhmod-paket",
+  "version": 1,
+  "id": "ranking",
+  "fassung": "0.1.0",
+  "abi": 4,
+  "titel": "Rankings",
+  "beschreibung": "Verfolgt, auf welchem Platz deine Seite und ihre Mitbewerber bei Google für deine Keywords stehen. Fassung 0.1: Projekte und Keyword-Listen anlegen und pflegen; der Scan im Browser folgt.",
+  "werkzeuge": [],
+  "origins": [],
+  "job": { "klasse": "kurz" },
+  "bedarf": { "arbeitsspeicher_mb": 16, "platte_mb": 1, "cpu_kerne": 0, "netz_mb_tag": 0 },
+  "bietet": ["ranking_projekte", "ranking_keywords", "ranking_keywords_hinzufuegen"],
+  "ki": {
+    "wann": "Ranking-Projekte und ihre Keyword-Listen ansehen oder Keywords hinzufügen, die bei Google verfolgt werden sollen.",
+    "anleitung": "ki.md",
+    "werkzeuge": ["ranking_projekte", "ranking_keywords", "ranking_keywords_hinzufuegen"]
+  },
+  "fernbedienung": { "arten": ["text", "knopf", "gruppe", "kachel", "formular"] }
+}

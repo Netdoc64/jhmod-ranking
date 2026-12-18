@@ -1,0 +1,23 @@
+[package]
+name = "ranking"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+description = "JHMOD-Modul: Google-Positionen einer Seite und ihrer Mitbewerber verfolgen"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Hauptversion = Modul-ABI des SDK. Cargo.lock haelt den Stand fest (einchecken).
+jhmod-modul = { git = "https://github.com/Netdoc64/jhmod-sdk", version = "5" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

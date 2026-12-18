@@ -1,0 +1,31 @@
+{
+  "laender": [
+    { "wert": "de", "text": "Deutschland", "sprache": "de" },
+    { "wert": "at", "text": "Österreich", "sprache": "de" },
+    { "wert": "ch", "text": "Schweiz", "sprache": "de" },
+    { "wert": "nl", "text": "Niederlande", "sprache": "nl" },
+    { "wert": "be", "text": "Belgien", "sprache": "nl" },
+    { "wert": "fr", "text": "Frankreich", "sprache": "fr" },
+    { "wert": "it", "text": "Italien", "sprache": "it" },
+    { "wert": "es", "text": "Spanien", "sprache": "es" },
+    { "wert": "pl", "text": "Polen", "sprache": "pl" },
+    { "wert": "tr", "text": "Türkei", "sprache": "tr" },
+    { "wert": "gb", "text": "Vereinigtes Königreich", "sprache": "en" },
+    { "wert": "us", "text": "Vereinigte Staaten", "sprache": "en" }
+  ],
+  "sprachen": [
+    { "wert": "de", "text": "Deutsch" },
+    { "wert": "en", "text": "Englisch" },
+    { "wert": "fr", "text": "Französisch" },
+    { "wert": "it", "text": "Italienisch" },
+    { "wert": "es", "text": "Spanisch" },
+    { "wert": "nl", "text": "Niederländisch" },
+    { "wert": "pl", "text": "Polnisch" },
+    { "wert": "tr", "text": "Türkisch" },
+    { "wert": "ar", "text": "Arabisch" }
+  ],
+  "geraete": [
+    { "wert": "desktop", "text": "Computer" },
+    { "wert": "handy", "text": "Handy" }
+  ]
+}

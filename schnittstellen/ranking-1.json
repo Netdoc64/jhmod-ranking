@@ -1,0 +1,161 @@
+{
+  "format": "jhmod-schnittstelle",
+  "version": 1,
+  "name": "ranking/1",
+  "stand": "1.0",
+  "titel": "Rankings",
+  "zweck": "Ranking-Projekte und ihre Keyword-Listen lesen und Keywords aufnehmen, deren Google-Positionen verfolgt werden sollen.",
+  "fehler": {
+    "ablage": "Die Ablage des Moduls lässt sich nicht lesen oder sichern. Der Satz sagt, was der Mensch tun kann.",
+    "projekt_unbekannt": "Dieses Projekt gibt es nicht. Die Kennung aus ranking_projekte nehmen."
+  },
+  "werkzeuge": {
+    "ranking_projekte": {
+      "titel": "Projekte ansehen",
+      "wirkung": "liest",
+      "folge": "Nennt alle Ranking-Projekte mit Domain, Land, Sprache, Ort, Gerät, Mitbewerbern und Zahl der Keywords. Ändert nichts.",
+      "eingabe": { "type": "object", "properties": {} },
+      "ausgabe": {
+        "type": "object",
+        "required": ["ok", "projekte"],
+        "properties": {
+          "ok": { "type": "boolean" },
+          "projekte": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "domain", "land", "sprache", "ort", "geraet", "mitbewerber", "keywords"],
+              "properties": {
+                "id": { "type": "string", "description": "Kennung des Projekts, bleibt immer gleich." },
+                "domain": { "type": "string", "description": "Domain ohne https:// und www." },
+                "land": { "type": "string", "description": "Ländercode, zum Beispiel de." },
+                "sprache": { "type": "string", "description": "Sprachcode, zum Beispiel de." },
+                "ort": { "type": "string", "description": "Ort für lokale Suchen; leer heißt das ganze Land." },
+                "geraet": { "type": "string", "description": "desktop oder handy." },
+                "mitbewerber": { "type": "array", "items": { "type": "string" } },
+                "keywords": { "type": "integer", "description": "Zahl der Keywords." }
+              }
+            }
+          }
+        }
+      },
+      "fehler": {},
+      "beispiel": {
+        "eingabe": {},
+        "ausgabe": {
+          "ok": true,
+          "projekte": [
+            {
+              "id": "p1",
+              "domain": "beispiel.de",
+              "land": "de",
+              "sprache": "de",
+              "ort": "Frankfurt am Main",
+              "geraet": "desktop",
+              "mitbewerber": ["blumen-mitbewerber.de"],
+              "keywords": 2
+            }
+          ]
+        }
+      },
+      "seit": "1.0"
+    },
+    "ranking_keywords": {
+      "titel": "Keywords eines Projekts lesen",
+      "wirkung": "liest",
+      "folge": "Liest die Keywords eines Projekts in Teilen. Ändert nichts.",
+      "eingabe": {
+        "type": "object",
+        "required": ["projekt"],
+        "properties": {
+          "projekt": { "type": "string", "description": "Kennung aus ranking_projekte." },
+          "nach": { "type": "string", "description": "Kennung des letzten Keywords der vorigen Antwort; leer heißt von vorn." },
+          "anzahl": { "type": "integer", "description": "Höchstens so viele Keywords, 1 bis 200." }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": ["ok", "projekt", "gesamt", "keywords", "nach"],
+        "properties": {
+          "ok": { "type": "boolean" },
+          "projekt": { "type": "string" },
+          "gesamt": { "type": "integer", "description": "Zahl aller Keywords des Projekts." },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "wort", "gruppe"],
+              "properties": {
+                "id": { "type": "string", "description": "Kennung des Keywords, bleibt immer gleich." },
+                "wort": { "type": "string" },
+                "gruppe": { "type": "string", "description": "Leer, wenn keine Gruppe gesetzt ist." }
+              }
+            }
+          },
+          "nach": { "type": ["string", "null"], "description": "Beim nächsten Ruf als nach mitgeben; null heißt: alles gelesen." }
+        }
+      },
+      "fehler": {
+        "nach_unbekannt": "Das Keyword aus nach gibt es nicht mehr. Ohne nach von vorn lesen."
+      },
+      "beispiel": {
+        "eingabe": { "projekt": "p1", "anzahl": 1 },
+        "ausgabe": {
+          "ok": true,
+          "projekt": "p1",
+          "gesamt": 2,
+          "keywords": [{ "id": "k2", "wort": "blumen bestellen", "gruppe": "Shop" }],
+          "nach": "k2"
+        }
+      },
+      "seit": "1.0"
+    },
+    "ranking_keywords_hinzufuegen": {
+      "titel": "Keywords aufnehmen",
+      "wirkung": "aendert",
+      "folge": "Nimmt neue Keywords in ein Projekt auf. Schon vorhandene werden nicht doppelt angelegt. Herausnehmen kann sie nur der Mensch in der Kachel.",
+      "eingabe": {
+        "type": "object",
+        "required": ["projekt", "keywords"],
+        "properties": {
+          "projekt": { "type": "string", "description": "Kennung aus ranking_projekte." },
+          "keywords": {
+            "type": "array",
+            "description": "Höchstens 200 je Ruf: Texte oder Objekte mit wort und gruppe.",
+            "items": {
+              "type": ["string", "object"],
+              "properties": { "wort": { "type": "string" }, "gruppe": { "type": "string" } }
+            }
+          },
+          "gruppe": { "type": "string", "description": "Gruppe für alle Keywords ohne eigene." }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": ["ok", "neu", "schon_da", "abgewiesen"],
+        "properties": {
+          "ok": { "type": "boolean" },
+          "neu": { "type": "integer" },
+          "schon_da": { "type": "integer" },
+          "abgewiesen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["wort", "grund"],
+              "properties": { "wort": { "type": "string" }, "grund": { "type": "string" } }
+            }
+          }
+        }
+      },
+      "fehler": {
+        "keywords_fehlen": "Es kam kein Keyword mit.",
+        "zu_viele": "Mehr als 200 Keywords je Ruf. Die Liste aufteilen."
+      },
+      "beispiel": {
+        "eingabe": { "projekt": "p1", "keywords": ["Blumen Bestellen", "trauerkranz online"], "gruppe": "Trauer" },
+        "ausgabe": { "ok": true, "neu": 1, "schon_da": 1, "abgewiesen": [] }
+      },
+      "seit": "1.0"
+    }
+  }
+}
