@@ -1,6 +1,6 @@
 //! Rankings: auf welchem Platz eine Seite und ihre Mitbewerber bei Google für ihre Keywords stehen.
 //!
-//! Fassung 0.1 (Phase P1 aus ADR-068 im Repo Netdoc64/jihad): Projekte, Keyword-Listen und Mitbewerber anlegen und
+//! Fassung 0.1 (Phase P1 aus ADR-069 im Repo Netdoc64/jihad): Projekte, Keyword-Listen und Mitbewerber anlegen und
 //! pflegen. Der Scan im angemeldeten Browserprofil kommt mit P2; bis dahin ruft das Modul keine Werkzeuge des Hosts.
 
 mod bestand;
