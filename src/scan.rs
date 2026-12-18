@@ -345,6 +345,14 @@ fn eigenes_profil(sitzung: &Sitzung) -> Option<String> {
         .filter(|p| !p.is_empty())
 }
 
+/// Der Mensch ist fertig: der Eintrag „Wartet auf dich“ im Launcher verschwindet. Ohne Eintrag oder auf älteren Hosts
+/// ist das kein Fehler.
+pub fn mensch_fertig(sitzung: &Sitzung) {
+    if let Some(profil) = eigenes_profil(sitzung) {
+        let _ = werkzeug("profil_mensch_fertig", &json!({ "profile": profil }));
+    }
+}
+
 /// Der Weg zum Profil, wenn es kein Fenster gibt, das nach vorn kann (ohne Fenster gestartet, ressourcensparend).
 pub const OHNE_FENSTER: &str =
     "Das Ranking-Profil läuft ohne sichtbares Fenster. So kommst du dran: im Launcher die Kachel \
@@ -355,6 +363,15 @@ Launcher; der Scan öffnet es danach selbst wieder.";
 /// Launcher (und am Handy), weil bei einem Lauf ohne Fenster nichts von selbst aufspringt. Liefert den Satz, wo er es
 /// findet.
 pub fn mensch_holen(sitzung: &Sitzung, anlass: &str) -> String {
+    // Ab Jihad mit profil_mensch_holen: Fenster nach vorn oder Hauptfenster mit Satz, dazu „Wartet auf dich“ im
+    // Launcher, bis das Modul profil_mensch_fertig sagt. Ältere Hosts kennen es nicht: dann der Weg wie bisher.
+    if let Some(profil) = eigenes_profil(sitzung) {
+        match werkzeug("profil_mensch_holen", &json!({ "profile": profil, "anlass": anlass })) {
+            Antwort::Ok(v) if !s(&v, "satz").is_empty() => return s(&v, "satz").to_string(),
+            Antwort::Ok(_) => return "Jihad zeigt dir im Launcher, wo das Ranking-Profil ist.".into(),
+            _ => {}
+        }
+    }
     let wo = match nach_vorn(sitzung) {
         Ok(()) => "Das Fenster des Ranking-Profils ist vorn.".to_string(),
         Err(_) => OHNE_FENSTER.to_string(),

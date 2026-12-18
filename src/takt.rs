@@ -1,8 +1,9 @@
-//! Wann die nächste Seite dran ist: Tagesbudget, Abstand mit Zufall, aktive Stunden, Pausen, Halt.
-//!
-//! Alle Zahlen stehen in `daten/takt.json`. Die Uhr kommt vom Host (`uhr::jetzt_ms`); ohne Uhr wird nie gescannt.
+//! Wann die nächste Seite dran ist. Die Mechanik (Tagesbudget, Abstand mit Zufall, aktive Stunden in Ortszeit,
+//! Pausen, Halt mit Wiederanlauf) kommt aus dem SDK (`jhmod_modul::takt`); hier stehen nur die Halte des Rankings und
+//! die Zahlen aus `daten/takt.json`. Die Ortszeit nennt Jihad (`uhr::versatz_min`), das Modul rechnet keine Zone.
 
-use jhmod_modul::{json, speicher, Value};
+use jhmod_modul::takt::{self as sdk, Regeln};
+use jhmod_modul::{json, speicher, uhr, Value};
 
 use crate::bestand::{s, speicher_satz};
 
@@ -22,12 +23,16 @@ pub fn wert(name: &str) -> i64 {
     TAKT.parse::<Value>().ok().and_then(|v| v.get(name).and_then(Value::as_i64)).unwrap_or(ersatz)
 }
 
+pub fn regeln() -> Regeln {
+    Regeln::aus_text(TAKT)
+}
+
 /// Warum gerade nicht gescannt wird. `None` im Zustand heißt: es läuft.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Halt {
     /// Der Mensch hat den Scan angehalten.
     Angehalten,
-    /// Google zeigt ein CAPTCHA; der Mensch löst es im Fenster des Profils.
+    /// Google zeigt ein CAPTCHA; der Mensch löst es im Profil.
     Captcha,
     /// Google fragt nach der Zustimmung zu Cookies; der Mensch entscheidet.
     Zustimmung,
@@ -40,6 +45,9 @@ pub enum Halt {
     /// Ein Mensch hält das Profil (Übernahme im Launcher, etwa um ein CAPTCHA ohne Fenster zu lösen).
     Mensch,
 }
+
+const ALLE: [Halt; 7] =
+    [Halt::Angehalten, Halt::Captcha, Halt::Zustimmung, Halt::Anmelden, Halt::Unbekannt, Halt::Freigabe, Halt::Mensch];
 
 impl Halt {
     pub fn name(self) -> &'static str {
@@ -55,24 +63,19 @@ impl Halt {
     }
 
     fn aus(t: &str) -> Option<Halt> {
-        [
-            Halt::Angehalten,
-            Halt::Captcha,
-            Halt::Zustimmung,
-            Halt::Anmelden,
-            Halt::Unbekannt,
-            Halt::Freigabe,
-            Halt::Mensch,
-        ]
-        .into_iter()
-        .find(|h| h.name() == t)
+        ALLE.into_iter().find(|h| h.name() == t)
+    }
+
+    /// Halte, für die das Modul den Menschen ans Profil geholt hat (`profil_mensch_holen`).
+    pub fn holt_mensch(self) -> bool {
+        matches!(self, Halt::Captcha | Halt::Zustimmung | Halt::Anmelden)
     }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Takt {
-    /// Lokaler Tag des Zählers, `JJJJ-MM-TT`.
-    pub tag: String,
+    /// Tagnummer in Ortszeit, zu der die Zähler gehören.
+    pub tag: i64,
     pub seiten: i64,
     pub seit_pause: i64,
     pub naechste_ms: i64,
@@ -82,7 +85,7 @@ pub struct Takt {
     /// Satz zum Halt, etwa die Abweisung des Hosts.
     pub grund: String,
     pub unbekannt_folge: i64,
-    /// Zuletzt gescannt: Projekt, Keyword, Seite, Zeit.
+    /// Zuletzt gescannt: Projekt, Keyword, Seite.
     pub zuletzt: String,
     pub zuletzt_ms: i64,
 }
@@ -93,7 +96,8 @@ impl Takt {
         let v: Value = t.parse().unwrap_or_default();
         let n = |k: &str| v.get(k).and_then(Value::as_i64).unwrap_or(0);
         Takt {
-            tag: s(&v, "tag").into(),
+            // Bis 0.2.x stand hier „JJJJ-MM-TT“; das zählt als anderer Tag und setzt die Zähler einmal zurück.
+            tag: n("tag"),
             seiten: n("seiten"),
             seit_pause: n("seit_pause"),
             naechste_ms: n("naechste_ms"),
@@ -114,155 +118,79 @@ impl Takt {
         speicher::schreiben(SCHLUESSEL, &v.to_string()).map_err(speicher_satz)
     }
 
-    /// Neuer Tag: Zähler und Faktor zurück. Ein CAPTCHA-Halt bleibt, bis der Mensch weiter sagt.
-    pub fn tag_pruefen(&mut self, jetzt: i64) {
-        let heute = lokal(jetzt).0;
-        if self.tag != heute {
-            self.tag = heute;
-            self.seiten = 0;
-            self.seit_pause = 0;
-            self.faktor = 1;
+    fn sdk(&self) -> sdk::Takt {
+        sdk::Takt {
+            tag: self.tag,
+            schritte: self.seiten,
+            seit_pause: self.seit_pause,
+            naechste_ms: self.naechste_ms,
+            faktor: self.faktor.max(1),
+            halt: self.halt.map(|h| h.name().to_string()),
+            grund: self.grund.clone(),
+            zuletzt_ms: self.zuletzt_ms,
+        }
+    }
+
+    fn uebernehmen(&mut self, t: sdk::Takt) {
+        let war = self.halt;
+        self.tag = t.tag;
+        self.seiten = t.schritte;
+        self.seit_pause = t.seit_pause;
+        self.naechste_ms = t.naechste_ms;
+        self.faktor = t.faktor.max(1);
+        self.halt = t.halt.as_deref().and_then(Halt::aus);
+        self.grund = t.grund;
+        self.zuletzt_ms = t.zuletzt_ms;
+        if war.is_some() && self.halt.is_none() {
+            self.unbekannt_folge = 0;
         }
     }
 
     pub fn budget(&self) -> i64 {
-        (wert("seitenJeTag") / self.faktor.max(1)).max(1)
+        self.sdk().budget(&regeln())
     }
 
     /// Ob jetzt eine Seite dran ist; sonst der Satz, warum nicht.
     pub fn bereit(&mut self, jetzt: i64) -> Result<(), String> {
-        self.tag_pruefen(jetzt);
-        if let Some(h) = self.halt {
-            if wieder_anlauf(h).is_none() || jetzt < self.naechste_ms {
-                return Err(format!("angehalten: {}", h.name()));
-            }
-            // Noch einmal versuchen; hält es wieder, setzt der Scan den Halt neu.
-            self.halt = None;
-            self.grund.clear();
-            self.unbekannt_folge = 0;
-        }
-        let stunde = lokal(jetzt).1;
-        if stunde < wert("stundeVon") || stunde >= wert("stundeBis") {
-            return Err(format!("außerhalb der Zeit {}–{} Uhr", wert("stundeVon"), wert("stundeBis")));
-        }
-        if self.seiten >= self.budget() {
-            return Err(format!("Tagesbudget von {} Seiten erreicht", self.budget()));
-        }
-        if jetzt < self.naechste_ms {
-            return Err("wartet auf den nächsten Abstand".into());
-        }
-        Ok(())
+        let mut t = self.sdk();
+        let r = t.bereit(&regeln(), jetzt);
+        self.uebernehmen(t);
+        r.map_err(|w| match w {
+            sdk::Warten::Budget(b) => format!("Tagesbudget von {b} Seiten erreicht"),
+            sdk::Warten::Abstand(_) => "wartet auf den nächsten Abstand".into(),
+            w => w.satz(),
+        })
     }
 
     /// Nach einer gescannten Seite: zählen und den nächsten Zeitpunkt mit Zufall setzen.
     pub fn gezaehlt(&mut self, jetzt: i64) {
-        self.seiten += 1;
-        self.seit_pause += 1;
-        let f = self.faktor.max(1);
-        let mut warte = (wert("abstandSekunden") + zufall(jetzt, self.seiten, wert("zufallSekunden"))) * f;
-        if self.seit_pause >= wert("pauseNachSeiten") {
-            self.seit_pause = 0;
-            warte += wert("pauseMinuten") * 60 * f;
-        }
-        self.naechste_ms = jetzt + warte * 1000;
+        let mut t = self.sdk();
+        t.gezaehlt(&regeln(), jetzt);
+        self.uebernehmen(t);
     }
 
-    /// Hält an. Freigabe, Anmeldung und unbekannter Aufbau versuchen es nach `wiederAnlaufMinuten` von selbst noch
-    /// einmal; CAPTCHA, Cookie-Frage und Anhalten warten immer auf den Menschen.
+    /// Hält an. Freigabe, Anmeldung, unbekannter Aufbau und ein Mensch am Profil versuchen es nach
+    /// `wiederAnlaufMinuten` von selbst noch einmal; CAPTCHA, Cookie-Frage und Anhalten warten auf den Menschen.
     pub fn halten(&mut self, h: Halt, grund: impl Into<String>, jetzt: i64) {
-        self.halt = Some(h);
-        self.grund = grund.into();
-        if let Some(min) = wieder_anlauf(h) {
-            self.naechste_ms = jetzt + min * 60_000;
-        }
+        let mut t = self.sdk();
+        t.halten(&regeln(), h.name(), grund, jetzt);
+        self.uebernehmen(t);
     }
 
     /// Der Mensch sagt weiter. Nach einem CAPTCHA wird es für den Rest des Tages langsamer.
     pub fn weiter(&mut self, jetzt: i64) {
-        if self.halt == Some(Halt::Captcha) {
-            self.faktor = (self.faktor.max(1) * wert("nachCaptchaFaktor")).max(1);
-        }
-        self.halt = None;
-        self.grund.clear();
+        let langsamer = self.halt == Some(Halt::Captcha);
+        let mut t = self.sdk();
+        t.weiter(&regeln(), jetzt, langsamer);
+        self.uebernehmen(t);
         self.unbekannt_folge = 0;
-        self.naechste_ms = self.naechste_ms.min(jetzt);
     }
 }
 
-fn wieder_anlauf(h: Halt) -> Option<i64> {
-    let name = match h {
-        Halt::Freigabe => "freigabe",
-        Halt::Anmelden => "anmelden",
-        Halt::Unbekannt => "unbekannt",
-        Halt::Mensch => "mensch",
-        _ => return None,
-    };
-    TAKT.parse::<Value>().ok().and_then(|v| v["wiederAnlaufMinuten"][name].as_i64()).filter(|m| *m > 0)
-}
-
-/// Ein kleiner, nicht kryptografischer Zufall aus Zeit und Zähler, 0 bis `bis` (Sekunden).
-fn zufall(jetzt: i64, n: i64, bis: i64) -> i64 {
-    if bis <= 0 {
-        return 0;
-    }
-    let mut x = (jetzt as u64) ^ ((n as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)) ^ 0x2545_F491_4F6C_DD1D;
-    x ^= x << 13;
-    x ^= x >> 7;
-    x ^= x << 17;
-    (x % (bis as u64 + 1)) as i64
-}
-
-fn tage_zu_datum(tage: i64) -> (i64, i64, i64) {
-    // Howard Hinnant, civil_from_days
-    let z = tage + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let d = doe - (365 * yoe + yoe / 4 - yoe / 100) + 1;
-    let mp = (5 * (doe - (365 * yoe + yoe / 4 - yoe / 100)) + 2) / 153;
-    let tag = d - (153 * mp + 2) / 5;
-    let monat = if mp < 10 { mp + 3 } else { mp - 9 };
-    (yoe + era * 400 + i64::from(monat <= 2), monat, tag)
-}
-
-fn datum_zu_tage(j: i64, m: i64, t: i64) -> i64 {
-    let j = if m <= 2 { j - 1 } else { j };
-    let era = j.div_euclid(400);
-    let yoe = j - era * 400;
-    let mp = if m > 2 { m - 3 } else { m + 9 };
-    let doy = (153 * mp + 2) / 5 + t - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
-}
-
-/// Letzter Sonntag eines Monats als Tageszahl seit 1970.
-fn letzter_sonntag(j: i64, m: i64) -> i64 {
-    let erster_naechster = if m == 12 { datum_zu_tage(j + 1, 1, 1) } else { datum_zu_tage(j, m + 1, 1) };
-    let letzter = erster_naechster - 1;
-    // 1970-01-01 war ein Donnerstag (4); Sonntag = 0.
-    let wochentag = (letzter + 4).rem_euclid(7);
-    letzter - wochentag
-}
-
-/// Versatz der mitteleuropäischen Zeit in Stunden (1 oder 2 mit Sommerzeit).
-fn versatz(ms: i64) -> i64 {
-    let sek = ms.div_euclid(1000);
-    let (j, _, _) = tage_zu_datum(sek.div_euclid(86_400));
-    let beginn = letzter_sonntag(j, 3) * 86_400 + 3600;
-    let ende = letzter_sonntag(j, 10) * 86_400 + 3600;
-    if sek >= beginn && sek < ende {
-        2
-    } else {
-        1
-    }
-}
-
-/// Lokaler Tag (`JJJJ-MM-TT`), Stunde und Minute.
+/// Lokaler Tag (`JJJJ-MM-TT`), Stunde und Minute, in der Ortszeit, die Jihad nennt.
 pub fn lokal(ms: i64) -> (String, i64, i64) {
-    let sek = ms.div_euclid(1000) + versatz(ms) * 3600;
-    let (j, m, t) = tage_zu_datum(sek.div_euclid(86_400));
-    let im_tag = sek.rem_euclid(86_400);
-    (format!("{j:04}-{m:02}-{t:02}"), im_tag / 3600, (im_tag % 3600) / 60)
+    let o = uhr::zerlegen(ms + uhr::versatz_min().unwrap_or(0) * 60_000);
+    (format!("{:04}-{:02}-{:02}", o.jahr, o.monat, o.tag), i64::from(o.stunde), i64::from(o.minute))
 }
 
 /// „heute 14:32“, „gestern 09:05“ oder „03.12.“
@@ -286,19 +214,22 @@ pub fn wann(ms: i64, jetzt: i64) -> String {
 mod tests {
     use super::*;
 
+    fn uhr_mit(versatz: i64) {
+        uhr::__setzen(&json!({ "zeitMs": 1_797_591_600_000_i64, "versatzMin": versatz }));
+    }
+
     #[test]
-    fn mitteleuropaeische_zeit_mit_sommerzeit() {
-        // 2026-12-18 11:00 UTC = 12:00 MEZ
+    fn ortszeit_kommt_von_jihad() {
+        // 2026-12-18 11:00 UTC; Berlin nennt +60, New York -300.
+        uhr_mit(60);
         assert_eq!(lokal(1_797_591_600_000), ("2026-12-18".into(), 12, 0));
-        // 2026-07-01 10:00 UTC = 12:00 MESZ
-        assert_eq!(lokal(1_782_900_000_000).1, 12);
-        // Umstellung 2026-03-29 01:00 UTC
-        assert_eq!(lokal(1_774_746_000_000 - 1).1, 1);
-        assert_eq!(lokal(1_774_746_000_000).1, 3);
+        uhr_mit(-300);
+        assert_eq!(lokal(1_797_591_600_000), ("2026-12-18".into(), 6, 0));
     }
 
     #[test]
     fn budget_abstand_und_captcha() {
+        uhr_mit(60);
         let jetzt = 1_797_591_600_000; // 12 Uhr
         let mut t = Takt { faktor: 1, ..Takt::default() };
         assert!(t.bereit(jetzt).is_ok());
@@ -306,6 +237,7 @@ mod tests {
         assert!(t.naechste_ms >= jetzt + wert("abstandSekunden") * 1000);
         assert!(t.bereit(jetzt + 1000).is_err());
         t.halten(Halt::Captcha, "", jetzt);
+        assert!(t.bereit(jetzt + 86_000).unwrap_err().contains("captcha"));
         t.weiter(jetzt);
         assert_eq!(t.faktor, wert("nachCaptchaFaktor"));
         assert_eq!(t.budget(), wert("seitenJeTag") / wert("nachCaptchaFaktor"));
@@ -314,7 +246,7 @@ mod tests {
         assert!(t.bereit(jetzt + 60_000).is_err());
         t.naechste_ms = jetzt;
         assert!(t.bereit(jetzt + 11 * 60_000).is_ok() && t.halt.is_none());
-        // Nachts nicht.
+        // Nachts nicht (02:00 UTC = 03:00 in Berlin).
         assert!(t.bereit(1_797_559_200_000).unwrap_err().contains("außerhalb"));
     }
 }
