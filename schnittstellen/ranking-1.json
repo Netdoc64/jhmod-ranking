@@ -32,7 +32,7 @@
                 "sprache": { "type": "string", "description": "Sprachcode, zum Beispiel de." },
                 "ort": { "type": "string", "description": "Ort für lokale Suchen; leer heißt das ganze Land." },
                 "geraet": { "type": "string", "description": "desktop oder handy." },
-                "mitbewerber": { "type": "array", "items": { "type": "string" } },
+                "mitbewerber": { "type": "array", "items": { "type": "string" }, "description": "Hervorgehobene Mitbewerber. Gesammelt werden immer alle Domains der Treffer." },
                 "keywords": { "type": "integer", "description": "Zahl der Keywords." }
               }
             }

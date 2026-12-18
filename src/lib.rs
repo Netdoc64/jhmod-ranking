@@ -184,7 +184,10 @@ impl Rankings {
             }
         }
         if mitbewerber.len() > grenze("mitbewerberHoechst") {
-            fehler.push(("mitbewerber", format!("Höchstens {} Mitbewerber.", grenze("mitbewerberHoechst"))));
+            fehler.push((
+                "mitbewerber",
+                format!("Höchstens {} hervorgehobene Mitbewerber.", grenze("mitbewerberHoechst")),
+            ));
         }
         let auswahl = |k: &str, liste: &str, vorgabe: &str| {
             let w = wert_text(werte, k);
@@ -290,7 +293,7 @@ impl Rankings {
                     marken: vec![],
                     fakten: vec![
                         ("Keywords".into(), p.keywords.len().to_string()),
-                        ("Mitbewerber".into(), p.mitbewerber.len().to_string()),
+                        ("Hervorgehoben".into(), p.mitbewerber.len().to_string()),
                         ("Letzte Prüfung".into(), "noch keine".into()),
                     ],
                     knoepfe: vec![
@@ -320,11 +323,11 @@ impl Rankings {
         a.leiste.push(knopf(format!("bearbeiten:{}", p.id), "Bearbeiten").wert());
         a.inhalt.push(text(p.ort_zeile(), Ton::Gedaempft));
         if !p.mitbewerber.is_empty() {
-            a.inhalt.push(text(format!("Mitbewerber: {}", p.mitbewerber.join(", ")), Ton::Gedaempft));
+            a.inhalt.push(text(format!("Hervorgehoben: {}", p.mitbewerber.join(", ")), Ton::Gedaempft));
         }
         a.inhalt.push(hinweis(
             "Positionen gibt es noch nicht: Der Scan im Browser kommt mit der nächsten Fassung. \
-             Bis dahin pflegst du hier Keywords und Mitbewerber.",
+             Bis dahin pflegst du hier Keywords und hervorgehobene Mitbewerber.",
             Ton::Info,
             None,
         ));
@@ -394,9 +397,9 @@ impl Rankings {
         let mut geraet = feld("geraet", "Gerät", Feldtyp::Auswahl, json!(e.geraet));
         geraet.optionen = mit("geraete");
         geraet.hilfe = Some("Google zeigt am Handy oft eine andere Reihenfolge.".into());
-        let mut mb = feld("mitbewerber", "Mitbewerber (optional)", Feldtyp::Bereich, json!(mitbewerber));
+        let mut mb = feld("mitbewerber", "Hervorgehobene Mitbewerber (optional)", Feldtyp::Bereich, json!(mitbewerber));
         mb.hilfe = Some(format!(
-            "Eine Domain je Zeile, höchstens {}. Gesammelt werden später alle Treffer; diese hier hebt die Ansicht hervor.",
+            "Eine Domain je Zeile, höchstens {}. Der Scan sammelt immer alle Domains auf Seite 1 bis 10; diese hier stellt die Ansicht neben deine eigene.",
             grenze("mitbewerberHoechst")
         ));
         mb.fehler = fehler_zu("mitbewerber");
