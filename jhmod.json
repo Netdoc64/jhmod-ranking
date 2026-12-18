@@ -2,19 +2,62 @@
   "format": "jhmod-paket",
   "version": 1,
   "id": "ranking",
-  "fassung": "0.1.0",
-  "abi": 4,
+  "fassung": "0.2.0",
+  "abi": 5,
   "titel": "Rankings",
-  "beschreibung": "Verfolgt, auf welchem Platz deine Seite und ihre Mitbewerber bei Google für deine Keywords stehen. Fassung 0.1: Projekte und Keyword-Listen anlegen und pflegen; der Scan im Browser folgt.",
-  "werkzeuge": [],
+  "beschreibung": "Verfolgt, auf welchem Platz deine Seite und ihre Mitbewerber bei Google für deine Keywords stehen, und wer dort Anzeigen schaltet. Scannt die Seiten 1 bis 10 im eigenen, bei Google angemeldeten Profil, langsam über den Tag verteilt; ein CAPTCHA löst du selbst. Keine fremden Dienste.",
+  "werkzeuge": [
+    "profile_list",
+    "profile_open",
+    "profile_close",
+    "profil_erzeugen",
+    "profil_nach_vorn",
+    "cdp_senden"
+  ],
   "origins": [],
-  "job": { "klasse": "kurz" },
-  "bedarf": { "arbeitsspeicher_mb": 16, "platte_mb": 1, "cpu_kerne": 0, "netz_mb_tag": 0 },
-  "bietet": ["ranking_projekte", "ranking_keywords", "ranking_keywords_hinzufuegen"],
-  "ki": {
-    "wann": "Ranking-Projekte und ihre Keyword-Listen ansehen oder Keywords hinzufügen, die bei Google verfolgt werden sollen.",
-    "anleitung": "ki.md",
-    "werkzeuge": ["ranking_projekte", "ranking_keywords", "ranking_keywords_hinzufuegen"]
+  "stufe": "sandbox",
+  "faehigkeiten": ["cdp"],
+  "cdp": {
+    "origins": ["https://www.google.com", "https://consent.google.com", "https://search.google.com"]
   },
-  "fernbedienung": { "arten": ["text", "knopf", "gruppe", "kachel", "formular"] }
+  "profile": { "hoechstens": 1 },
+  "bedarf": { "arbeitsspeicher_mb": 32, "platte_mb": 40, "cpu_kerne": 0, "netz_mb_tag": 150 },
+  "grenzen": {
+    "speicherJeModulBytes": 33554432,
+    "jobLangMaxStunden": 168,
+    "zeitplanMinSekunden": 60
+  },
+  "job": {
+    "klasse": "lang",
+    "zeitplan": { "intervall_sekunden": 60 },
+    "lease_sekunden": 300,
+    "heartbeat_sekunden": 60
+  },
+  "bietet": [
+    "ranking_projekte",
+    "ranking_keywords",
+    "ranking_keywords_hinzufuegen",
+    "ranking_stand",
+    "ranking_ergebnisse",
+    "ranking_veraenderungen",
+    "ranking_anzeigen",
+    "ranking_vorschlaege",
+    "ranking_ausfuhr"
+  ],
+  "ki": {
+    "wann": "Google-Rankings eigener Keywords ansehen: Positionen, Gewinner und Verlierer, wer Anzeigen schaltet, Vorschläge aus der Search Console; Keywords hinzufügen.",
+    "anleitung": "ki.md",
+    "werkzeuge": [
+      "ranking_projekte",
+      "ranking_keywords",
+      "ranking_keywords_hinzufuegen",
+      "ranking_stand",
+      "ranking_ergebnisse",
+      "ranking_veraenderungen",
+      "ranking_anzeigen",
+      "ranking_vorschlaege",
+      "ranking_ausfuhr"
+    ]
+  },
+  "fernbedienung": { "arten": ["text", "knopf", "gruppe", "kachel", "formular", "hinweis", "marke"] }
 }

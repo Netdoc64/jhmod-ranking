@@ -7,5 +7,9 @@
   "ortMaxZeichen": 80,
   "keywordsJeSeite": 50,
   "keywordsJeAntwort": 200,
-  "keywordsJeRuf": 200
+  "keywordsJeRuf": 200,
+  "trefferJeSeiteHoechst": 20,
+  "anzeigenJeSeiteHoechst": 12,
+  "vorschlaegeHoechst": 200,
+  "ausfuhrZeilenHoechst": 5000
 }

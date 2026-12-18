@@ -1,0 +1,30 @@
+{
+  "hinweis": "Woran der Leser die Google-Ergebnisseite erkennt. Ändert Google den Aufbau, wird nur diese Datei gepflegt (ADR-069 §2). Später kommt sie vom Server.",
+  "fassung": 1,
+  "bereit": "#search, #rso, #botstuff, #captcha-form, form[action*='sorry'], form[action*='consent']",
+  "captcha": "#captcha-form, form[action*='sorry'], iframe[src*='recaptcha'], div#recaptcha",
+  "captchaPfad": "/sorry/",
+  "zustimmung": "form[action*='consent.google'], div[aria-modal='true'] button[aria-label*='Accept'], div[aria-modal='true'] button[aria-label*='Akzeptieren']",
+  "angemeldet": "a[href*='SignOutOptions'], a[aria-label*='Google Account'], a[aria-label*='Google-Konto'], img.gb_P, a.gb_B[href*='myaccount']",
+  "abmeldeKnopf": "a[href*='ServiceLogin'], a[href*='accounts.google.com/signin']",
+  "organisch": "#rso a:has(h3), #rso a:has([role='heading'][aria-level='3'])",
+  "organischTitel": "h3, [role='heading']",
+  "ergebnisBlock": [
+    "#rso .MjjYud",
+    "#rso [data-sokoban-container]",
+    "#rso div.g"
+  ],
+  "ausschliessen": "#tads, #tadsb, #bottomads, [data-text-ad], .commercial-unit-desktop-top, .commercial-unit-desktop-rhs, .pla-unit",
+  "anzeigenOben": "#tads",
+  "anzeigenUnten": "#tadsb, #bottomads",
+  "anzeige": "[data-text-ad]",
+  "anzeigeLink": "a[href^='http']",
+  "anzeigeTitel": "[role='heading'], h3",
+  "anzeigeAnzeigeUrl": "[data-dtld], cite, span[role='text']",
+  "produkt": ".pla-unit, .mnr-c.pla-unit, [data-hveid] .pla-unit-container",
+  "produktHaendler": ".LbUacb, .zPEcBd, [aria-label*='von']",
+  "produktPreis": ".e10twf, .T4OwTb, [aria-label*='€']",
+  "weiter": "#pnnext, a[aria-label='Weitere Ergebnisse'], a[aria-label='More results']",
+  "gscZeile": "table tbody tr",
+  "gscZelle": "td"
+}

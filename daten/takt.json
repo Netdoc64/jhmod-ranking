@@ -1,0 +1,24 @@
+{
+  "hinweis": "Wie schnell gescannt wird. Ab Werk vorsichtig; nach Erfahrung hier anpassen, nie im Code (ADR-069 §4).",
+  "seitenJeTag": 150,
+  "abstandSekunden": 180,
+  "zufallSekunden": 240,
+  "stundeVon": 8,
+  "stundeBis": 22,
+  "pauseNachSeiten": 15,
+  "pauseMinuten": 20,
+  "seite1bis3Tage": 1,
+  "seite4bis10Tage": 7,
+  "seitenHoechst": 10,
+  "nachCaptchaFaktor": 2,
+  "unbekanntHoechst": 3,
+  "gscTage": 7,
+  "verlaufTage": 120,
+  "zeitzone": "europa",
+  "wiederAnlaufMinuten": {
+    "hinweis": "Nach so vielen Minuten versucht der Scan es von selbst noch einmal. CAPTCHA, Cookie-Frage und Anhalten warten immer auf den Menschen.",
+    "freigabe": 10,
+    "anmelden": 60,
+    "unbekannt": 360
+  }
+}
